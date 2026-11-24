@@ -208,22 +208,13 @@
 
   /* ---------- the painting that fills in as he plays ---------- */
   const INK = "#2A2D4A";
-  const REGIONS = [
-    { c: "#8ED1F0", s: '<rect x="0" y="0" width="400" height="300"/>' },
-    { c: "#F6C445", s: '<circle cx="335" cy="55" r="32"/>' },
-    { c: "#7CBF5E", s: '<path d="M0 205Q90 150 200 195T400 175V300H0Z"/>' },
-    { c: "#D4503A", s: '<path d="M70 120H170V215H70Z"/>' },
-    { c: "#8A5A44", s: '<path d="M58 124L120 78L182 124Z"/>' },
-    { c: "#F6C445", s: '<rect x="104" y="160" width="32" height="55"/>' },
-    { c: "#4E9A4E", s: '<g><rect x="262" y="172" width="16" height="48"/><circle cx="270" cy="140" r="40"/></g>' },
-    { c: "#B98B5E", s: '<g><rect x="10" y="262" width="170" height="8"/><rect x="10" y="278" width="170" height="8"/><rect x="18" y="252" width="9" height="40"/><rect x="58" y="252" width="9" height="40"/><rect x="98" y="252" width="9" height="40"/><rect x="138" y="252" width="9" height="40"/></g>' },
-    { c: "#E86FA3", s: '<g><path d="M205 290V268M230 290V258M255 290V270" fill="none"/><circle cx="205" cy="264" r="10"/><circle cx="230" cy="254" r="10"/><circle cx="255" cy="266" r="10"/></g>' },
-    { c: "#F2A33A", s: '<g><ellipse cx="320" cy="258" rx="28" ry="21"/><circle cx="344" cy="238" r="12"/></g>' },
-  ];
+  const SC = window.SCENES_API;
+  let REGIONS = SC.byId("farm").regions;
   /* Little extras join the painting as he learns: the animal he met, the number story, the face he matched. */
   const EXSLOTS = [[330, 214, 36], [212, 236, 34], [118, 48, 38], [232, 62, 36]];
-  function paintingSVG(fills, newIdx, extras) {
-    const parts = REGIONS.map((r, i) => '<g class="rg' + (i === newIdx ? " new" : "") + '" fill="' + (fills[i] || "#fff") + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round">' + r.s + "</g>").join("");
+  function paintingSVG(fills, newIdx, extras, scene) {
+    const regions = scene ? SC.byId(scene).regions : REGIONS;
+    const parts = regions.map((r, i) => '<g class="rg' + (i === newIdx ? " new" : "") + '" fill="' + (fills[i] || "#fff") + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round">' + r.s + "</g>").join("");
     const ex = (extras || []).slice(0, EXSLOTS.length).map((x, i) => {
       const [cx, cy, sz] = EXSLOTS[i];
       return x.c ? '<circle class="ex" cx="' + cx + '" cy="' + cy + '" r="15" fill="' + x.c + '" stroke="' + INK + '" stroke-width="3"/>'
@@ -886,7 +877,7 @@
     else if (!session.bonus) prog.lessons.push({ n: L.n, day, ts: Date.now() });
     const words = pickMemory(), vm = words.find((m) => session.recs[m.vw]), anyRec = Object.keys(session.recs)[0];
     const voice = vm ? { id: session.recs[vm.vw], w: vm.vw } : anyRec ? { id: session.recs[anyRec], w: anyRec } : null;
-    prog.gallery.push({ ts: Date.now(), fills: fills.slice(), lesson: L.n, month: L.month, week: L.week, title: L.title, words, extras: session.extras.slice(), voice, rc: 0 });
+    prog.gallery.push({ ts: Date.now(), scene: session.scene, fills: fills.slice(), lesson: L.n, month: L.month, week: L.week, title: L.title, words, extras: session.extras.slice(), voice, rc: 0 });
     if (prog.gallery.length > 300) prog.gallery.shift();
     adaptAfterSession(); saveProg(); sfx.fanfare(); confetti();
     await say("Well done, " + settings.name + "!", { rate: 0.8 });
@@ -921,7 +912,7 @@
     const pool = m.k === "colour" ? COLORS.map((c) => ({ e: c.hex, w: c.n })) : m.k === "feeling" ? FACES.map((f) => ({ e: f.e, w: f.k })) : Object.entries(WORDS).map(([w, e]) => ({ w, e }));
     const opts = shuffle([{ e: m.e, w: m.q }, ...pickN(pool.filter((p) => p.w !== m.q && p.e !== m.e), 2)]);
     const isCol = m.e.charAt(0) === "#", node = (o) => (o.e.charAt(0) === "#" ? potSVG(o.e) : pic(o.w, o.e));
-    const n = h("div", "scene"); n.append(h("div", "recallart", paintingSVG(g.fills, -1, g.extras)));
+    const n = h("div", "scene"); n.append(h("div", "recallart", paintingSVG(g.fills, -1, g.extras, g.scene || "farm")));
     thumb.hidden = true; show(n);
     await say("Remember this one?", { rate: 0.75 });
     const line = m.k === "colour" ? "Can you find " + m.q + "?" : m.k === "feeling" ? "Can you find the " + m.q + " face?" : "Can you find the " + m.q + "?";
@@ -945,8 +936,9 @@
     await run; return false;
   }
   async function runSession() {
-    let me = ++cur; fills = Array(REGIONS.length).fill(null);
-    const pl = planNow(); session = { lesson: pl.lesson, bonus: pl.bonus, swap: !!pl.swap, mem: [], extras: [], recs: {} };
+    let me = ++cur;
+    const pl = planNow(); session = { lesson: pl.lesson, bonus: pl.bonus, swap: !!pl.swap, scene: SC.forLesson(pl.lesson.n, prog.gallery.length).id, mem: [], extras: [], recs: {} };
+    REGIONS = SC.byId(session.scene).regions; fills = Array(REGIONS.length).fill(null);
     thumb.hidden = false; thumb.innerHTML = paintingSVG(fills, -1, session.extras); homeBtn.hidden = false; skipBtn.hidden = false;
     const go = async (name, fn) => { if (await step(name, fn)) me = cur; };
     try {
@@ -1000,7 +992,7 @@
   /* Tap a painting: Pip reminds him of the words, with a tap-to-hear for each. Grown-ups (press and hold) get a prompt and can add a real photo. */
   function openPainting(g, host, onChange) {
     const o = h("div", "overlay pnt"), box = h("div", "pbox"), side = h("div", "pside");
-    const art = h("div", "bigart", paintingSVG(g.fills, -1, g.extras));
+    const art = h("div", "bigart", paintingSVG(g.fills, -1, g.extras, g.scene || "farm"));
     const close = h("button", "round pclose", "✕"); close.setAttribute("aria-label", "Close");
     const chips = h("div", "wchips"), ctr = h("div", "pctr");
     (g.words || []).forEach((w) => { const b = h("button", "wchip", sticker(w) + "<b></b>"); $("b", b).textContent = w.w; b.onclick = () => { say(w.w, { rate: 0.7 }).catch(() => {}); }; chips.append(b); });
@@ -1033,7 +1025,7 @@
     const n = h("div", "gallery"), grid = h("div", "grid"), back = h("button", "round next", ICON.home);
     back.setAttribute("aria-label", "Home"); back.onclick = goHome;
     prog.gallery.slice().reverse().forEach((g) => {
-      const wrap = h("div", "tilewrap"), t = h("button", "tile", paintingSVG(g.fills, -1, g.extras));
+      const wrap = h("div", "tilewrap"), t = h("button", "tile", paintingSVG(g.fills, -1, g.extras, g.scene || "farm"));
       t.setAttribute("aria-label", "Painting " + new Date(g.ts).toDateString() + (g.words && g.words.length ? ": " + g.words.map((w) => w.w).join(", ") : ""));
       const capHtml = () => (g.words || []).map(sticker).join("") + (g.photo ? "<span>📷</span>" : ""), cap = h("div", "cap", capHtml());
       t.onclick = () => openPainting(g, n, () => { cap.innerHTML = capHtml(); });

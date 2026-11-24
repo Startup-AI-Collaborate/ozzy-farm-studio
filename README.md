@@ -64,3 +64,6 @@ npm start        # http://localhost:3000
 npm install && npm test
 ```
 `npm test` plays all 48 lessons in a simulated browser and exercises the grown-ups area. Push to GitHub, then on Railway choose **Deploy from GitHub repo**. No variables are needed. The microphone needs HTTPS, which Railway provides. On an iPad, open the link in Safari and use Share → Add to Home Screen.
+
+## Painting scenes
+Each lesson paints one of eight farm scenes (public/scenes.js): farmhouse, red barn, duck pond, beach, climbing hill, vegetable garden, tractor field and the farm at night. Lesson n paints scene ((n-1) mod 8), so neighbouring days always look different. Each painting remembers its scene; older paintings without one show as the farmhouse.

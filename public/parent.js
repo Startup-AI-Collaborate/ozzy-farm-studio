@@ -286,7 +286,7 @@
     for (const g of list) {
       let photo = ""; if (g.photo) { try { const b = await O.getPhoto(g.photo); const u = b && await toDataURL(b); if (u) photo = '<img class="ph" alt="A real photo from home" src="' + u + '">'; } catch (e) { /* ignore */ } }
       const words = (g.words || []).map((w) => '<span class="w">' + esc(w.w) + "</span>").join("");
-      cards.push('<div class="card"><div class="art">' + O.paintingSVG(g.fills, -1, g.extras) + photo + '</div><div class="meta"><b>' + esc(fmtTs(g.ts)) + "</b> · " + esc(g.title || "Painting day") + '</div><div>' + (words || '<span class="soft">No words saved for this one</span>') + '</div><div class="ask">' + esc(O.promptText(g)) + "</div></div>");
+      cards.push('<div class="card"><div class="art">' + O.paintingSVG(g.fills, -1, g.extras, g.scene || "farm") + photo + '</div><div class="meta"><b>' + esc(fmtTs(g.ts)) + "</b> · " + esc(g.title || "Painting day") + '</div><div>' + (words || '<span class="soft">No words saved for this one</span>') + '</div><div class="ask">' + esc(O.promptText(g)) + "</div></div>");
     }
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' +
       'body{font-family:system-ui,Segoe UI,Arial,sans-serif;color:#2A2D4A;margin:22px;background:#fff}h1{font-size:24px;margin:0 0 4px}p.sub{margin:0 0 18px;color:#555a75}' +

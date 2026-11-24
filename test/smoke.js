@@ -84,11 +84,11 @@ async function playSession(dom, label, skipOnce) {
   if (!prog.gallery[prog.gallery.length - 1].fills.length) fail("painting missing after skip");
   d.querySelector(".finale .round.next").click(); await wait(30);
   // swap today: a different lesson is played, the plan does not move, and the planned lesson is still next
-  prog.swap = { day: w.OFS.today(), n: 20 };
+  prog.swap = { day: w.OFS.today(), n: 22 };
   await playSession(dom, "swapped lesson");
   if (prog.lessons.length !== 4) fail("swapped lesson must not advance the plan");
   if (prog.swap) fail("swap should clear once played");
-  if (prog.gallery[prog.gallery.length - 1].lesson !== 20) fail("swapped lesson was not the one played");
+  if (prog.gallery[prog.gallery.length - 1].lesson !== 22) fail("swapped lesson was not the one played");
   d.querySelector(".finale .round.next").click(); await wait(30);
   await playSession(dom, "back to plan");
   if (prog.lessons.length !== 5 || prog.lessons[4].n !== 5) fail("after a swap, the planned lesson should be next");
@@ -104,6 +104,12 @@ async function playSession(dom, label, skipOnce) {
     d.querySelector(".finale .round.next").click(); await wait(10);
   }
   if (prog.lessons.length !== TOTAL) fail("plan should be complete");
+  // every lesson paints a scene; neighbouring lessons differ and all eight scenes appear
+  const sc = prog.gallery.map((g) => g.scene);
+  if (sc.some((x) => !x)) fail("gallery paintings should record their scene");
+  if (new Set(sc).size !== 8) fail("all 8 scenes should appear, got " + [...new Set(sc)].join(","));
+  for (let i = 1; i < sc.length; i++) if (sc[i] === sc[i - 1]) fail("neighbouring paintings share a scene at " + i);
+
   prog.lessons.forEach((l, i) => { if (l.n !== i + 1) fail("lessons out of order at " + i); });
   ["colour", "sound", "words", "count", "climb", "feelings", "turns", "request", "story", "phrases", "splash", "yesno", "crows", "firstthen", "greet", "ask2", "feelstory", "recall"].forEach((k) => {
     if (!prog.stats[k] || !prog.stats[k].r) fail("no progress tracked for " + k);
