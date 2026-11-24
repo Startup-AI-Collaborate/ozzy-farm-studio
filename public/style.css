@@ -320,3 +320,9 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 .parent { padding-top: 0; }
 .phead { padding-top: 16px; background: var(--sky); }
 .round.pulse { animation: glowpot 1.4s ease-in-out infinite; box-shadow: 0 0 0 1.4vmin rgba(246, 196, 69, .85); }
+
+/* hidden skip: faint, bottom-left, press and hold only */
+.skip { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; width: 44px; height: 44px; border-radius: 50%; z-index: 5; background: rgba(42, 45, 74, .07); color: rgba(42, 45, 74, .2); font-size: 28px; line-height: 1; display: grid; place-items: center; }
+.skip.holding { animation: hold 1s linear forwards; }
+.lname { margin-top: 1.2vmin; font-size: min(3.4vmin, 22px); color: rgba(42, 45, 74, .55); text-align: center; font-weight: 600; }
+.swapbtn { margin-top: 8px; }

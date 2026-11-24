@@ -32,7 +32,7 @@
     set(k, v) { try { localStorage.setItem("ofs:" + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   };
   const settings = Object.assign({ name: "Ozzy", phraseMode: "plan", rate: 0.8, voice: "", sfx: true }, store.get("settings", {}));
-  const prog = Object.assign({ sessions: 0, days: [], attempts: 0, gallery: [], lessons: [], together: [], stats: {}, adapt: {}, adaptLog: [] }, store.get("prog", {}));
+  const prog = Object.assign({ sessions: 0, days: [], attempts: 0, gallery: [], lessons: [], together: [], stats: {}, adapt: {}, adaptLog: [], skips: [], swap: null }, store.get("prog", {}));
   const saveSettings = () => store.set("settings", settings);
   const saveProg = () => store.set("prog", prog);
   /* Ozzy has already done lesson 1, so it counts as finished and the plan starts from lesson 2.
@@ -233,7 +233,7 @@
   }
 
   /* ---------- screen plumbing ---------- */
-  const stage = $("#stage"), thumb = $("#thumb"), homeBtn = $("#homeBtn");
+  const stage = $("#stage"), thumb = $("#thumb"), homeBtn = $("#homeBtn"), skipBtn = $("#skipBtn");
   homeBtn.innerHTML = ICON.home;
   let fills = Array(REGIONS.length).fill(null);
   const zoom = () => {
@@ -336,14 +336,16 @@
   /* ---------- the plan: which lesson is next, and what it asks of him ---------- */
   const C = window.CURRICULUM;
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-  /* One new lesson per day played. Extra play the same day is "bonus" and never advances the plan. */
+  /* Every finished lesson unlocks the next one, so a keen day can hold two or three. After the plan ends, play is free bonus play.
+     A grown-up can "swap today": a different lesson is played today without moving the plan, and the planned one is still next. */
   function planNow() {
-    const done = prog.lessons.length, total = C.LESSONS.length, last = prog.lessons[done - 1];
+    const done = prog.lessons.length, total = C.LESSONS.length;
     if (done >= total) return { lesson: C.freeLesson(C.WEEKS.length), bonus: true, complete: true };
-    if (last && last.day === today()) return { lesson: C.freeLesson(C.LESSONS[done - 1].week), bonus: true };
+    const sw = prog.swap && prog.swap.day === today() ? C.LESSONS.find((l) => l.n === prog.swap.n) : null;
+    if (sw) return { lesson: sw, bonus: false, swap: true };
     return { lesson: C.LESSONS[done], bonus: false };
   }
-  let session = { lesson: C.freeLesson(1), bonus: true, mem: [], extras: [], recs: {} };
+  let session = { lesson: C.freeLesson(1), bonus: true, swap: false, mem: [], extras: [], recs: {} };
   const refreshThumb = () => { if (!thumb.hidden) thumb.innerHTML = paintingSVG(fills, -1, session.extras); };
   /* Every painting remembers up to three words from the day, and gets a little extra drawn in. */
   function remember(m) {
@@ -877,10 +879,11 @@
     const g = h("button", "round", ICON.gallery), t = h("button", "round together", "🤝"), d = h("button", "round next", ICON.home);
     g.setAttribute("aria-label", "Paintings"); t.setAttribute("aria-label", "Together moment"); d.setAttribute("aria-label", "Finish");
     g.onclick = gallery; t.onclick = togetherScreen; d.onclick = goHome; row.append(g, t, d); n.append(art, row); show(n);
-    thumb.hidden = true; homeBtn.hidden = true;
+    thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true;
     const day = today();
     prog.sessions++; if (!prog.days.includes(day)) prog.days.push(day);
-    if (!session.bonus) prog.lessons.push({ n: L.n, day, ts: Date.now() });
+    if (session.swap) prog.swap = null;
+    else if (!session.bonus) prog.lessons.push({ n: L.n, day, ts: Date.now() });
     const words = pickMemory(), vm = words.find((m) => session.recs[m.vw]), anyRec = Object.keys(session.recs)[0];
     const voice = vm ? { id: session.recs[vm.vw], w: vm.vw } : anyRec ? { id: session.recs[anyRec], w: anyRec } : null;
     prog.gallery.push({ ts: Date.now(), fills: fills.slice(), lesson: L.n, month: L.month, week: L.week, title: L.title, words, extras: session.extras.slice(), voice, rc: 0 });
@@ -891,7 +894,7 @@
   }
   /* The grown-up part of every lesson, shown after the painting. */
   function togetherScreen() {
-    cur++; thumb.hidden = true; homeBtn.hidden = true;
+    cur++; thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true;
     const L = session.lesson, n = h("div", "scene tg");
     n.innerHTML = '<div class="tgico">🤝</div><div class="tgbox"><b>Together moment</b><p></p><small>Grown-up: press and hold the tick when you have done it.</small></div><div class="row2"><button class="round next" id="tgYes" aria-label="We did it (press and hold)">✓</button><button class="round" id="tgHome" aria-label="Home"></button></div>';
     $("p", n).textContent = L.together; $("#tgHome", n).innerHTML = ICON.home; $("#tgHome", n).onclick = goHome;
@@ -929,26 +932,40 @@
     await say("Yes! " + m.q + "!", { rate: 0.75 });
     thumb.hidden = false; thumb.innerHTML = paintingSVG(fills, -1, session.extras);
   }
+  /* Hidden skip: press and hold the faint mark bottom-left for a second to move on from whatever is on screen.
+     The lesson still ends with the painting; skipped steps are noted quietly for the Review. */
+  let skipNow = null;
+  function requestSkip() { if (skipNow) { const f = skipNow; skipNow = null; cur++; clearTimers(); stopSpeech(); f(); } }
+  async function step(name, fn) {
+    const skipped = new Promise((res) => { skipNow = () => res("skip"); });
+    const run = Promise.resolve().then(fn); run.catch(() => {});
+    const r = await Promise.race([run.then(() => "ok"), skipped]);
+    skipNow = null;
+    if (r === "skip") { prog.skips.push({ n: session.lesson.n, step: name, ts: Date.now() }); if (prog.skips.length > 200) prog.skips.shift(); saveProg(); return true; }
+    await run; return false;
+  }
   async function runSession() {
-    const me = ++cur; fills = Array(REGIONS.length).fill(null);
-    const pl = planNow(); session = { lesson: pl.lesson, bonus: pl.bonus, mem: [], extras: [], recs: {} };
-    thumb.hidden = false; thumb.innerHTML = paintingSVG(fills, -1, session.extras); homeBtn.hidden = false;
+    let me = ++cur; fills = Array(REGIONS.length).fill(null);
+    const pl = planNow(); session = { lesson: pl.lesson, bonus: pl.bonus, swap: !!pl.swap, mem: [], extras: [], recs: {} };
+    thumb.hidden = false; thumb.innerHTML = paintingSVG(fills, -1, session.extras); homeBtn.hidden = false; skipBtn.hidden = false;
+    const go = async (name, fn) => { if (await step(name, fn)) me = cur; };
     try {
-      await stepHello();
-      if (!session.bonus) await stepRecall();
+      await go("hello", stepHello);
+      if (!session.bonus) await go("recall", stepRecall);
       const planned = C.actsFor(session.lesson), used = planned.filter((a) => a !== "fav");
-      for (const id of planned) { const a = id === "fav" ? pickFav(used) : id; used.push(a); await ACT[a](); }
-      await actPhrases(); await finale();
+      for (const id of planned) { const a = id === "fav" ? pickFav(used) : id; used.push(a); await go(a, () => ACT[a]()); }
+      await go("phrases", actPhrases); skipBtn.hidden = true; await finale();
     } catch (e) { if (!(e instanceof Cancel)) { console.error(e); if (me === cur) goHome(); } }
   }
 
   /* ---------- home, gallery ---------- */
   function goHome() {
-    cur++; thumb.hidden = true; homeBtn.hidden = true;
+    cur++; thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true;
     const n = h("div", "home"), pl = planNow();
-    n.innerHTML = '<div class="title"></div><div class="hero"><button class="guide big" aria-label="Pip the dog">🐶</button><button class="play" aria-label="Start painting">' + ICON.brush + '<span class="tbadge"></span></button></div><div class="row"><button class="round" aria-label="Paintings">' + ICON.gallery + '</button><div class="gwrap"><span class="gtip">grown-ups<br>press and hold</span><button class="dot" aria-label="Grown-ups (press and hold)"></button></div></div>';
+    n.innerHTML = '<div class="title"></div><div class="hero"><button class="guide big" aria-label="Pip the dog">🐶</button><button class="play" aria-label="Start painting">' + ICON.brush + '<span class="tbadge"></span></button></div><div class="lname"></div><div class="row"><button class="round" aria-label="Paintings">' + ICON.gallery + '</button><div class="gwrap"><span class="gtip">grown-ups<br>press and hold</span><button class="dot" aria-label="Grown-ups (press and hold)"></button></div></div>';
     $(".title", n).textContent = settings.name + "’s Farm Studio";
     $(".tbadge", n).textContent = pl.lesson.icon;
+    $(".lname", n).textContent = pl.complete ? "Free painting" : (pl.swap ? "Today: " : "") + pl.lesson.title;
     $(".guide", n).onclick = () => { audio(); say("Hello!", { rate: 0.75 }).catch(() => {}); };
     $(".play", n).onclick = () => { audio(); if (hasTTS) try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) { /* ignore */ } runSession(); };
     $(".row .round", n).onclick = gallery;
@@ -1012,7 +1029,7 @@
     hearAll();
   }
   function gallery() {
-    cur++; thumb.hidden = true; homeBtn.hidden = true;
+    cur++; thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true;
     const n = h("div", "gallery"), grid = h("div", "grid"), back = h("button", "round next", ICON.home);
     back.setAttribute("aria-label", "Home"); back.onclick = goHome;
     prog.gallery.slice().reverse().forEach((g) => {
@@ -1028,8 +1045,9 @@
   }
 
   holdButton(homeBtn, 900, goHome);
+  holdButton(skipBtn, 1000, requestSkip);
   window.OFS = { h, $, show, store, prog, settings, saveProg, saveSettings, idb, playBoosted, say, hasTTS, goHome, today, planNow, paintingSVG, getPhoto: media.get, promptText,
-    enter() { cur++; thumb.hidden = true; homeBtn.hidden = true; } };
+    enter() { cur++; thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true; } };
   window.__ozzy = { goHome, runSession, prog, settings };
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("/sw.js").catch(() => {});
   goHome();

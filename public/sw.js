@@ -1,4 +1,4 @@
-const C = "ofs-v2";
+const C = "ofs-v3";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/style.css", "/app.js", "/curriculum.js", "/parent.js", "/icon.svg", "/manifest.webmanifest"])));

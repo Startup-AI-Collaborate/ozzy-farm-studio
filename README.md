@@ -25,7 +25,7 @@ Rules: tapping only, 2–3 big pictures per screen, wrong taps just wobble, the 
 
 From week 5 the mix grows: crow number stories (3 crows sit, 1 flies away, how many are left?), yes/no, “first, then” picture routines, greetings (hi, thank you, bye bye) and “how does Pip feel?” stories.
 
-One new lesson unlocks per day played, in order, so a missed day never skips anything. A second session on the same day is bonus play and does not advance the plan. The picture on the play button shows today’s theme.
+Each finished lesson unlocks the next, in order, so a missed day never skips anything and a keen day can hold two or three lessons. The play button shows today’s lesson name. Hidden skip: press and hold the faint mark bottom-left for one second to move past a step (the lesson still ends with the painting; skips are noted in Progress). Swap today: in the grown-ups Plan tab, “Do this one today” plays another lesson today without moving the plan; the planned lesson stays next.
 
 ## Grown-ups area
 On the home screen, press and hold the small faint circle (bottom right) for 1.5 seconds.

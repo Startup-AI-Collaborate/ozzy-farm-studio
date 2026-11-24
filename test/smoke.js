@@ -8,7 +8,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let errors = [];
 const fail = (m) => { throw new Error(m); };
 
-async function playSession(dom, label) {
+async function playSession(dom, label, skipOnce) {
   const { window } = dom, d = window.document;
   const start = Date.now();
   d.querySelector(".play").click();
@@ -16,6 +16,9 @@ async function playSession(dom, label) {
   while (Date.now() - start < 45000) {
     await wait(20);
     if (d.querySelector(".finale.done")) return;
+    if (skipOnce && d.querySelector("#thumb svg") && !d.querySelector("#skipBtn").hidden) {
+      skipOnce = false; await wait(60); d.querySelector("#skipBtn").dispatchEvent(new window.Event("pointerdown")); await wait(60);
+    }
     if (!zoomed && d.querySelector("#thumb svg")) {
       zoomed = true; d.querySelector("#thumb").click();
       if (!d.querySelector("#app > .overlay svg")) fail("zoom overlay did not open");
@@ -57,12 +60,13 @@ async function playSession(dom, label) {
   const early = [...d.querySelectorAll(".skill")].map((x) => x.textContent);
   if (early.length !== 3 || !early.every((t) => /earlier/.test(t)) || early.some((t) => /straight away/.test(t))) fail("report card should list 3 earlier skills: " + early.join(" | "));
   d.querySelector("#pBack").click(); await wait(30);
-  // one real lesson, then bonus play the same day must not advance the plan
+  // lessons chain on the same day: lesson 2 then lesson 3
   await playSession(dom, "lesson 2");
-  if (prog.lessons.length !== 2) fail("first session should finish lesson 2");
+  if (prog.lessons.length !== 2 || prog.lessons[1].n !== 2) fail("first session should finish lesson 2");
   d.querySelector(".finale .round.next").click(); await wait(30);
-  await playSession(dom, "bonus");
-  if (prog.lessons.length !== 2) fail("bonus play advanced the plan");
+  if (!/./.test(d.querySelector(".lname").textContent)) fail("home should name the next lesson");
+  await playSession(dom, "lesson 3 same day");
+  if (prog.lessons.length !== 3 || prog.lessons[2].n !== 3) fail("second session the same day should be lesson 3");
   if (prog.sessions !== 2) fail("sessions should be 2");
   // together moment: shows the lesson's text and saves on press-and-hold
   d.querySelector(".finale .round.together").click(); await wait(30);
@@ -71,8 +75,27 @@ async function playSession(dom, label) {
   if (prog.together.length !== 1) fail("together moment was not saved");
   d.querySelector("#tgHome").click(); await wait(30);
 
+  // hidden skip: holding the faint mark moves past one step, the lesson still finishes and counts
+  prog.lessons.forEach((l) => { l.day = "2000-01-01"; });
+  const sk0 = prog.skips.length;
+  await playSession(dom, "lesson 4 with a skip", true);
+  if (prog.skips.length !== sk0 + 1) fail("hidden skip was not recorded");
+  if (prog.lessons.length !== 4 || prog.lessons[3].n !== 4) fail("lesson 4 should still count after a skip");
+  if (!prog.gallery[prog.gallery.length - 1].fills.length) fail("painting missing after skip");
+  d.querySelector(".finale .round.next").click(); await wait(30);
+  // swap today: a different lesson is played, the plan does not move, and the planned lesson is still next
+  prog.swap = { day: w.OFS.today(), n: 20 };
+  await playSession(dom, "swapped lesson");
+  if (prog.lessons.length !== 4) fail("swapped lesson must not advance the plan");
+  if (prog.swap) fail("swap should clear once played");
+  if (prog.gallery[prog.gallery.length - 1].lesson !== 20) fail("swapped lesson was not the one played");
+  d.querySelector(".finale .round.next").click(); await wait(30);
+  await playSession(dom, "back to plan");
+  if (prog.lessons.length !== 5 || prog.lessons[4].n !== 5) fail("after a swap, the planned lesson should be next");
+  d.querySelector(".finale .round.next").click(); await wait(30);
+
   // the rest of the plan: one simulated day per lesson
-  for (let i = 3; i <= TOTAL; i++) {
+  for (let i = 6; i <= TOTAL; i++) {
     prog.lessons.forEach((l) => { l.day = "2000-01-01"; });
     prog.gallery.forEach((g) => { g.ts -= 3 * 864e5; }); // earlier paintings are now a few days old, so recall can use them
     await playSession(dom, "lesson " + i);

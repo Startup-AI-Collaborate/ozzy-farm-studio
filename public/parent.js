@@ -23,7 +23,7 @@
   function state() {
     const done = prog.lessons.length, complete = done >= TOTAL, next = complete ? null : C.LESSONS[done];
     const week = complete ? C.WEEKS.length : next.week;
-    return { done, complete, next, week, month: C.monthOfWeek(week), playedToday: !!done && prog.lessons[done - 1].day === O.today() };
+    return { done, complete, next, week, month: C.monthOfWeek(week), playedToday: !!done && prog.lessons[done - 1].day === O.today(), swapN: prog.swap && prog.swap.day === O.today() ? prog.swap.n : 0 };
   }
 
   /* ---------- photos for notes (kept in this browser, shrunk first) ---------- */
@@ -73,9 +73,10 @@
       '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
       "<p>" + st.done + " of " + TOTAL + " lessons finished. " +
       (st.complete ? (C.MONTHS.length === 2 ? "Both months" : "All " + C.MONTHS.length + " months") + " of the plan are complete. Do the final check-in, then open the Review tab and share it to shape what comes next. Play now continues as free bonus play."
-        : st.playedToday ? "Today’s lesson is done. Extra play today is bonus play and does not use up the next lesson."
-          : "Next up: <b>" + esc(st.next.title) + "</b> (week " + st.next.week + ", day " + st.next.day + ").") + "</p>";
+        : "Next up: <b>" + esc(st.next.title) + "</b> (week " + st.next.week + ", day " + st.next.day + ")." + (st.swapN ? " Today you chose a different lesson; the lesson above is still next in the plan." : st.playedToday ? " A lesson was already finished today, and more can be played if he is in the mood." : "")) + "</p>";
     c.append(h("h2", null, "Where we are"), where);
+    const sk = (prog.skips || []).slice(-30);
+    if (sk.length) { const names = {}; sk.forEach((x) => { names[x.step] = (names[x.step] || 0) + 1; }); c.append(h("p", "soft", "Steps moved past with the hidden arrow lately: " + Object.entries(names).map(([k, v]) => esc(k) + " ×" + v).join(", ") + ". If the same step keeps being skipped, it may be too hard or not interesting yet.")); }
 
     const stats = h("div", "stats");
     [[prog.days.length, "days played"], [prog.sessions, "sessions"], [prog.together.length, "together moments"], [prog.attempts, "voice attempts"]]
@@ -130,7 +131,7 @@
   /* ---------- the plan: every month, week and lesson ---------- */
   function viewPlan(c) {
     const st = state(), doneMap = {}; prog.lessons.forEach((l) => { doneMap[l.n] = l; });
-    c.append(h("p", "soft", "Each day played moves to the next lesson in order, so a missed day never skips anything. Tap a week or lesson to see what it contains."));
+    c.append(h("p", "soft", "Each finished lesson moves to the next one in order, so a missed day never skips anything, and a keen day can hold two or three lessons. Tap a week or lesson to see what it contains. To play a different lesson today (for example if he is excited about something else), open it and choose “Do this one today”. It only changes today: the planned lesson stays next and comes back tomorrow."));
     C.MONTHS.forEach((m) => {
       c.append(h("h2", null, "Month " + m.n + ": " + esc(m.title)), h("p", null, esc(m.intro)));
       C.WEEKS.filter((w) => w.month === m.n).forEach((w) => {
@@ -142,6 +143,15 @@
           const e = h("details", "ls " + (dn ? "done" : isNext ? "upnext" : ""));
           e.innerHTML = "<summary>" + (dn ? "✓" : isNext ? "●" : "○") + " Day " + l.day + " · " + l.icon + " " + esc(l.title) + (dn ? " <small>" + (dn.pre ? "done earlier" : fmtDay(dn.day)) + "</small>" : isNext ? " <small>up next</small>" : "") + "</summary>" +
             "<p><b>What it contains:</b> " + esc(l.contains) + "</p><p><b>Why:</b> " + esc(l.why) + "</p><p><b>Together moment:</b> " + esc(l.together) + "</p>";
+          if (!dn && !st.complete && !isNext) {
+            const sw = h("button", "btn swapbtn", st.swapN === l.n ? "Chosen for today ✓" : "Do this one today");
+            if (st.swapN === l.n) sw.disabled = true;
+            sw.onclick = () => {
+              if (!confirm("Play “" + l.title + "” today instead? The planned lesson “" + st.next.title + "” stays next and comes back tomorrow.")) return;
+              prog.swap = { day: O.today(), n: l.n }; O.saveProg(); sw.textContent = "Chosen for today ✓"; sw.disabled = true;
+            };
+            e.append(sw);
+          }
           d.append(e);
         });
         c.append(d);
