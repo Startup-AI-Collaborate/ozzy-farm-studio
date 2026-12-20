@@ -125,11 +125,26 @@
   /* ---------- speech (the app's voice) ---------- */
   const hasTTS = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   const stopSpeech = () => { if (hasTTS) try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } };
+  /* Ozzy's teachers have women's voices, so the app prefers a pleasant, clear female voice.
+     Browsers don't report gender, so we go by well-known voice names, then by quality. */
+  const FEMALE = /\b(female|woman|veena|neerja|heera|lekha|kalpana|samantha|karen|moira|tessa|serena|fiona|kate|susan|zira|hazel|jenny|aria|natasha|libby|sonia|catherine|victoria|allison|ava|nicky|joanna|salli|ivy|kendra|kimberly|emma|amy|olivia|clara|michelle|sara|eva|jane|linda)\b/i;
+  const MALE = /\b(male|man|rishi|prabhat|ravi|hemant|daniel|alex|fred|oliver|david|mark|george|ryan|thomas|aaron|arthur|guy|james|matthew|gordon|rocko|eddy|reed|brian|russell|liam|joey|justin|kevin|ralph|albert)\b/i;
+  function voiceScore(v) {
+    const n = v.name || "", l = v.lang || "";
+    let sc = 0;
+    if (MALE.test(n) && !/\bfemale\b/i.test(n)) sc -= 100;
+    if (FEMALE.test(n)) sc += 50;
+    if (/en[-_]IN/i.test(l)) sc += 12; else if (/en[-_](GB|AU)/i.test(l)) sc += 8; else if (/en[-_]US/i.test(l)) sc += 6; else if (/^en/i.test(l)) sc += 2; else sc -= 200;
+    if (/premium|enhanced|natural|neural|online/i.test(n)) sc += 10;
+    if (/novelty|whisper|bad |good |bells|boing|organ|zarvox|trinoids|cellos|albert|bubbles|superstar/i.test(n)) sc -= 300;
+    return sc;
+  }
   function pickVoice() {
     if (!hasTTS) return null;
     const vs = speechSynthesis.getVoices();
     if (settings.voice) { const v = vs.find((x) => x.voiceURI === settings.voice); if (v) return v; }
-    return vs.find((v) => /en[-_]IN/i.test(v.lang)) || vs.find((v) => /en[-_]GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+    const en = vs.filter((v) => /^en/i.test(v.lang));
+    return en.length ? en.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0] : null;
   }
   function say(text, opt) {
     const me = cur; opt = opt || {};
@@ -138,7 +153,7 @@
       stopSpeech();
       const u = new SpeechSynthesisUtterance(text), v = pickVoice();
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-IN";
-      u.rate = opt.rate != null ? opt.rate : settings.rate; u.pitch = opt.pitch != null ? opt.pitch : 1.15;
+      u.rate = opt.rate != null ? opt.rate : settings.rate; u.pitch = opt.pitch != null ? opt.pitch : 1.05;
       let done = false, to = 0;
       const fin = () => { if (done) return; done = true; clearTimeout(to); res(); };
       u.onend = fin; u.onerror = fin; to = setTimeout(fin, 1500 + text.length * 260);

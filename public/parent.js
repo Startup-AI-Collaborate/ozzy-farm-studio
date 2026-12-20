@@ -347,7 +347,7 @@
     name.value = settings.name; len.value = settings.phraseMode; rate.value = settings.rate; sfxBox.checked = settings.sfx;
     const fillVoices = () => {
       const vs = O.hasTTS ? speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)) : [];
-      voice.innerHTML = '<option value="">Automatic</option>' + vs.map((v) => '<option value="' + esc(v.voiceURI) + '">' + esc(v.name) + " (" + esc(v.lang) + ")</option>").join("");
+      voice.innerHTML = '<option value="">Automatic (soft woman\u2019s voice)</option>' + vs.map((v) => '<option value="' + esc(v.voiceURI) + '">' + esc(v.name) + " (" + esc(v.lang) + ")</option>").join("");
       voice.value = settings.voice;
     };
     fillVoices(); if (O.hasTTS) speechSynthesis.onvoiceschanged = fillVoices;
