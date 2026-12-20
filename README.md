@@ -23,7 +23,7 @@ Rules: tapping only, 2–3 big pictures per screen, wrong taps just wobble, the 
 | 5 | Adventure Day | story with Pip, word pictures |
 | 6 | Free Painting | asking for “more” and “help” (two-word requests from week 6), splashing, a favourite |
 
-From week 5 the mix grows: crow number stories (3 crows sit, 1 flies away, how many are left?), yes/no, “first, then” picture routines, greetings (hi, thank you, bye bye) and “how does Pip feel?” stories.
+From week 5 the mix grows: **spot the odd one** (a familiar place with something in the wrong spot, like a cow in the kitchen; weeks 6 and 7, two odd ones in week 7), crow number stories (3 crows sit, 1 flies away, how many are left?), yes/no, “first, then” picture routines, greetings (hi, thank you, bye bye) and “how does Pip feel?” stories.
 
 Each finished lesson unlocks the next, in order, so a missed day never skips anything and a keen day can hold two or three lessons. The play button shows today’s lesson name. Hidden skip: press and hold the faint mark bottom-left for one second to move past a step (the lesson still ends with the painting; skips are noted in Progress). Swap today: in the grown-ups Plan tab, “Do this one today” plays another lesson today without moving the plan; the planned lesson stays next.
 
@@ -64,6 +64,9 @@ npm start        # http://localhost:3000
 npm install && npm test
 ```
 `npm test` plays all 48 lessons in a simulated browser and exercises the grown-ups area. Push to GitHub, then on Railway choose **Deploy from GitHub repo**. No variables are needed. The microphone needs HTTPS, which Railway provides. On an iPad, open the link in Safari and use Share → Add to Home Screen.
+
+## Spot the odd one
+Five places drawn in the app's ink-outline style (`public/oddscenes.js`): barnyard, kitchen, beach, pond, garden. Three things belong, and one or two are in the wrong place. A wrong tap names the thing and wobbles; after two wrong taps or a pause, the odd one glows. Pip names what he found ("Cow! Not in the kitchen.") and the word goes onto his painting. Inspired by the teacher's "What Doesn't Belong?" worksheets, with our own pictures.
 
 ## Painting scenes
 Each lesson paints one of eight farm scenes (public/scenes.js): farmhouse, red barn, duck pond, beach, climbing hill, vegetable garden, tractor field and the farm at night. Lesson n paints scene ((n-1) mod 8), so neighbouring days always look different. Each painting remembers its scene; older paintings without one show as the farmhouse.

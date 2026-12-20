@@ -861,8 +861,57 @@
     }
   }
 
+
+  /* Spot the odd one: a familiar place with something in the wrong spot. Tap-only; a wrong tap names the thing and wobbles;
+     after two wrong taps (or a pause) the odd one glows. Later weeks hide two odd ones in the same place. */
+  async function actOdd() {
+    const OS = window.ODD_SCENES.SCENES, k = session.lesson.week >= 7 ? 2 : 1;
+    for (let r = 0; r < 3; r++) {
+      const sc = OS[(session.lesson.n + r) % OS.length], odd = pickN(sc.odd, k);
+      const items = sc.belong.map((b) => Object.assign({}, b, { odd: false })).concat(odd.map((o, i) => ({ k: o.k, e: o.e, x: sc.slots[i][0], y: sc.slots[i][1], odd: true })));
+      const n = h("div", "scene"), box = h("div", "oddscene", sc.bg), rep = h("button", "replay", ICON.speaker);
+      rep.setAttribute("aria-label", "Hear it again");
+      const prompt = () => say(k === 1 ? "Which one doesn’t belong?" : "Find two that don’t belong!", { rate: 0.75 });
+      let wrong = 0, found = 0, hinted = false, firstFind = null;
+      const btns = items.map((it) => {
+        const b = h("button", "odditem", '<span class="emo">' + it.e + "</span>");
+        b.style.left = it.x + "%"; b.style.top = it.y + "%"; b.setAttribute("aria-label", it.k); if (it.odd) b.dataset.odd = "1";
+        box.append(b); return b;
+      });
+      n.append(rep, box); show(n); prompt().catch(() => {});
+      rep.onclick = () => { prompt().catch(() => {}); };
+      const hint = () => { const t = btns.find((b) => b.dataset.odd && !b.classList.contains("found")); if (t) { t.classList.add("hint"); hinted = true; } };
+      await new Promise((res) => {
+        const me = cur;
+        btns.forEach((b, i) => {
+          b.onclick = async () => {
+            if (b.classList.contains("found")) return;
+            if (b.dataset.odd) {
+              b.classList.remove("hint"); b.classList.add("found"); sfx.tick(); found++;
+              if (firstFind == null) firstFind = { it: items[i], first: wrong === 0 && !hinted };
+              say(items[i].k + "!", { rate: 0.7 }).catch(() => {});
+              if (found >= k) { clearTimers(); res(); }
+              return;
+            }
+            wrong++; b.classList.remove("wobble"); void b.offsetWidth; b.classList.add("wobble");
+            if (wrong >= 2) hint();
+            try { await say(items[i].k, { rate: 0.7 }); } catch (e) { /* cancelled */ }
+          };
+        });
+        let idle = 0;
+        every(() => { if (me !== cur || found >= k) return; idle++; prompt().catch(() => {}); if (idle >= 2) hint(); }, 9000);
+      });
+      track("odd", firstFind.first); const f = firstFind.it;
+      remember({ w: f.k, k: "odd", e: f.e, q: f.k, vw: f.k, first: firstFind.first, extra: true });
+      await sleep(600);
+      await say(odd.map((o) => o.k).join(" and ") + "! " + sc.place, { rate: 0.75 });
+      await respond(n, { word: f.k });
+      await rewardPaint();
+    }
+  }
+
   const ACT = { colour: actColour, splash: actSplash, sound: actSound, words: actWords, count: actCount, climb: actClimb, feelings: actFeelings, turns: actTurns, request: actRequest, story: actStory,
-    yesno: actYesNo, crows: actCrows, firstthen: actFirstThen, greet: actGreet, request2: actAsk2, feelstory: actFeelStory };
+    yesno: actYesNo, crows: actCrows, firstthen: actFirstThen, greet: actGreet, request2: actAsk2, feelstory: actFeelStory, odd: actOdd };
   const FAVS = ["colour", "sound", "words", "count", "climb", "feelings", "turns"];
   /* A favourite is the activity he has practised most (a little randomness breaks ties), never one already in today's lesson. */
   function pickFav(avoid) {

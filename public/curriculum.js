@@ -89,17 +89,17 @@
     request: "asks for more paint or help by tapping a picture", request2: "asks with two words by tapping two pictures",
     yesno: "answers yes or no questions about pictures", crows: "solves picture story-maths, like 3 crows sit and 1 flies away",
     firstthen: "follows a “first, then” picture routine", greet: "practises hi, thank you and bye bye", feelstory: "works out how Pip feels in little stories",
-    fav: "replays a favourite",
+    odd: "spots the picture that is in the wrong place, like a cow in the kitchen", fav: "replays a favourite",
   };
   function actsFor(lesson) {
     const w = lesson.week, m2 = w >= 5, odd = w % 2 === 1;
     let a;
     switch (lesson.theme) {
       case "colour": a = ["colour", "splash"]; break;
-      case "sounds": a = m2 ? ["sound", odd ? "yesno" : "words"] : ["sound", "words"]; break;
+      case "sounds": a = m2 ? ["sound", odd ? "yesno" : w === 6 ? "odd" : "words"] : ["sound", "words"]; break;
       case "numbers": a = m2 ? ["crows", odd ? "count" : "climb"] : ["count", "climb"]; break;
       case "feelings": a = m2 ? (odd ? ["feelings", "greet"] : ["feelstory", "turns"]) : ["feelings", "turns"]; break;
-      case "adventure": a = m2 ? ["story", "firstthen"] : ["story", "words"]; break;
+      case "adventure": a = m2 ? ["story", w === 7 ? "odd" : "firstthen"] : ["story", "words"]; break;
       default: a = w >= 6 ? ["request2", "splash"] : w >= 3 ? ["request", "splash"] : ["splash", "fav"];
     }
     /* Show-off weeks: replay his favourites, and the painting screen points him to his gallery. */

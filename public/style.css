@@ -326,3 +326,15 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 .skip.holding { animation: hold 1s linear forwards; }
 .lname { margin-top: 1.2vmin; font-size: min(3.4vmin, 22px); color: rgba(42, 45, 74, .55); text-align: center; font-weight: 600; }
 .swapbtn { margin-top: 8px; }
+
+/* spot the odd one */
+.oddscene { position: relative; container-type: inline-size; width: min(94vw, 76vh * 1.333, 760px); aspect-ratio: 4 / 3; border: .8vmin solid var(--ink); border-radius: 4vmin; overflow: hidden; background: #fff; box-shadow: 0 1vmin 0 var(--shadow); }
+.oddscene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.odditem { position: absolute; width: 16%; aspect-ratio: 1; margin: -8% 0 0 -8%; border-radius: 50%; background: #fff; border: .7vmin solid var(--ink);
+  display: grid; place-items: center; box-shadow: 0 .8vmin 0 var(--shadow); transition: transform .15s; }
+.odditem:active { transform: translateY(.5vmin); }
+.odditem .emo { font-size: min(9.5vmin, 70px); font-size: 9.6cqw; }
+.odditem.hint { animation: glow 1.6s ease-in-out infinite; }
+.odditem.wobble { animation: wobble .5s ease-in-out; }
+.odditem.found { background: #E8F7DD; border-color: var(--grass); animation: win .7s ease-out; }
+.odditem.found::after { content: "\2713"; position: absolute; right: -4%; top: -4%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: var(--grass); color: #fff; font-size: 4.2cqw; font-weight: 700; display: grid; place-items: center; border: .5vmin solid #fff; }

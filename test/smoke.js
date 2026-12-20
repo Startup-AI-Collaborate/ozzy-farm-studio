@@ -25,7 +25,7 @@ async function playSession(dom, label, skipOnce) {
       d.querySelector("#app > .overlay").click();
       if (d.querySelector("#app > .overlay")) fail("zoom overlay did not close");
     }
-    const el = d.querySelector(".card[data-correct]") || d.querySelector(".card[data-any]") || d.querySelector(".respond .next") ||
+    const el = d.querySelector(".card[data-correct]") || d.querySelector(".odditem[data-odd]:not(.found)") || d.querySelector(".card[data-any]") || d.querySelector(".respond .next") ||
       d.querySelector(".item:not([data-got])") || d.querySelector(".round.up") || d.querySelector(".splashpad") || d.querySelector(".turnpad.mine") || d.querySelector(".ftbox:not(.locked):not(.done)") || d.querySelector(".greetbtn");
     if (el) el.click();
   }
@@ -111,7 +111,7 @@ async function playSession(dom, label, skipOnce) {
   for (let i = 1; i < sc.length; i++) if (sc[i] === sc[i - 1]) fail("neighbouring paintings share a scene at " + i);
 
   prog.lessons.forEach((l, i) => { if (l.n !== i + 1) fail("lessons out of order at " + i); });
-  ["colour", "sound", "words", "count", "climb", "feelings", "turns", "request", "story", "phrases", "splash", "yesno", "crows", "firstthen", "greet", "ask2", "feelstory", "recall"].forEach((k) => {
+  ["colour", "sound", "words", "count", "climb", "feelings", "turns", "request", "story", "phrases", "splash", "yesno", "odd", "crows", "firstthen", "greet", "ask2", "feelstory", "recall"].forEach((k) => {
     if (!prog.stats[k] || !prog.stats[k].r) fail("no progress tracked for " + k);
   });
   // every painting remembers up to three words and a few extras
