@@ -142,7 +142,7 @@
           const dn = doneMap[l.n], isNext = !st.complete && l.n === st.done + 1;
           const e = h("details", "ls " + (dn ? "done" : isNext ? "upnext" : ""));
           e.innerHTML = "<summary>" + (dn ? "✓" : isNext ? "●" : "○") + " Day " + l.day + " · " + l.icon + " " + esc(l.title) + (dn ? " <small>" + (dn.pre ? "done earlier" : fmtDay(dn.day)) + "</small>" : isNext ? " <small>up next</small>" : "") + "</summary>" +
-            "<p><b>What it contains:</b> " + esc(l.contains) + "</p><p><b>Why:</b> " + esc(l.why) + "</p><p><b>Together moment:</b> " + esc(l.together) + "</p>";
+            "<p><b>What it contains:</b> " + esc(l.contains) + "</p>" + l.guide.map((g) => "<div class=\"gd\"><p><b>" + esc(g.name) + "</b> " + esc(g.does) + "</p><p><b>He is learning:</b> " + esc(g.learns) + ".</p><p><b>Why it helps:</b> " + esc(g.why) + "</p><p><b>Good signs:</b> " + esc(g.signs) + "</p></div>").join("") + "<p><b>Together moment:</b> " + esc(l.together) + "</p>";
           if (!dn && !st.complete && !isNext) {
             const sw = h("button", "btn swapbtn", st.swapN === l.n ? "Chosen for today ✓" : "Do this one today");
             if (st.swapN === l.n) sw.disabled = true;

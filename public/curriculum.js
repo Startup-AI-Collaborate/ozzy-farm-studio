@@ -106,6 +106,29 @@
     if (lesson.showoff) a = lesson.theme === "free" ? ["fav", "fav"] : [a[0], "fav"];
     return a;
   }
+
+  /* The parent guide: for every activity, what he does, what it builds, why it matters and what a good sign looks like.
+     Plain words, no promises: these are things to notice, not a test. Shown in the grown-ups Plan tab and in the printed plan. */
+  const ACT_GUIDE = {
+    colour: { name: "Colours", does: "Pip asks for a colour and he taps the matching paint pot. More pots appear as the weeks go on.", learns: "Colour names and matching", why: "Colours are concrete words he can see, and they give easy, happy wins early in the routine.", signs: "Taps a pot without waiting for the glow; says or hums the colour." },
+    splash: { name: "Splash painting", does: "He taps a big canvas and paint splashes across it in the colours he chooses.", learns: "Cause and effect, and free choice", why: "There is no wrong answer here. He is rewarded for trying, and he gets to express himself the way he likes best.", signs: "Chooses different colours; looks up to show you." },
+    sound: { name: "Animal sounds", does: "He hears an animal sound and taps the animal that makes it.", learns: "Listening, and linking a sound to a picture", why: "Understanding sounds and words comes before speaking, and these are animals he knows from the farm.", signs: "Goes straight to the right animal; copies the sound." },
+    words: { name: "Word pictures", does: "Pip says a word, such as dog, shell or boat, and he taps the matching picture out of three.", learns: "Understanding spoken words", why: "Understanding words is the base that speech grows from.", signs: "Taps before the glow appears; repeats the word after Pip." },
+    count: { name: "Counting objects", does: "He counts pebbles, eggs or shells into a basket, one at a time.", learns: "One-to-one counting", why: "Touching each thing once, while hearing its number, builds a real sense of how many.", signs: "Touches each one once; says or hums the numbers." },
+    climb: { name: "Counting rope", does: "He climbs a rope one step at a time while the numbers are said aloud.", learns: "Counting in order", why: "He loves climbing, so the movement carries the numbers along with it.", signs: "Taps in rhythm; joins in on a number." },
+    feelings: { name: "Feelings faces", does: "He matches a face (happy, sad, cross) to its name. More faces are added in later weeks.", learns: "Recognising feelings", why: "Knowing what a feeling looks like is the first step to understanding other people.", signs: "Picks the right face; makes the face himself." },
+    turns: { name: "Taking turns", does: "He paints a part of the picture, then waits while Pip takes a turn.", learns: "Taking turns and waiting", why: "Turn-taking is the base of every game and every conversation.", signs: "Waits for his turn; looks at Pip or at you." },
+    story: { name: "Story journey", does: "Pip tells a short story (a beach day, a walk on the farm) and he finds pictures from it along the way.", learns: "Following a short sequence of ideas", why: "Stories connect words into a sequence and give each word a place to be used.", signs: "Follows the story; points to something that comes up." },
+    request: { name: "Asking for things", does: "He taps a picture to ask for “more” or “help”, and Pip answers straight away.", learns: "Making a request", why: "Finding out that asking gets a reply is the heart of confidence in communicating.", signs: "Asks without a prompt; uses it again later." },
+    request2: { name: "Two-word requests", does: "He asks with two taps (or two words if he likes), such as “more paint”.", learns: "Putting two ideas together", why: "It is a step towards two-word phrases, and the voice stays optional.", signs: "Chooses both pictures on his own; tries a sound or a word." },
+    yesno: { name: "Yes and no", does: "Pip asks a question, such as “Is this a cow?”, and he taps thumbs up or thumbs down.", learns: "Answering yes and no", why: "Yes and no lets him answer almost any question, even without words.", signs: "Answers quickly; shakes or nods his head." },
+    crows: { name: "Crow number stories", does: "A little picture story: three crows sit on a fence and one flies away. How many are left?", learns: "More and fewer, seen in a story", why: "Maths comes alive when he can see it happen.", signs: "Watches the crows go; points to how many are left." },
+    firstthen: { name: "First, then", does: "He taps the steps of a picture routine in order, such as first paint, then play.", learns: "Knowing what comes next", why: "Knowing the order of things is calming, and it helps with everyday routines.", signs: "Taps the steps in order; waits for the “then”." },
+    greet: { name: "Hi, thank you, bye bye", does: "He practises greetings by tapping or waving, with optional voice.", learns: "First social phrases", why: "Greetings are the easiest way into being with other people.", signs: "Waves or says hi; tries it on someone real." },
+    feelstory: { name: "Feelings in stories", does: "Pip is in a tiny story, such as losing a ball or getting a treat, and he picks how Pip feels.", learns: "Why feelings happen", why: "Seeing that things cause feelings helps him understand people around him.", signs: "Picks a fitting face; reacts to Pip." },
+    odd: { name: "Spot the odd one", does: "He looks at a familiar place, such as a kitchen or a beach, and taps what is in the wrong place, like a cow in the kitchen.", learns: "Noticing and understanding where things belong", why: "He has to look carefully and think about where things go, and it adds new words.", signs: "Finds it without the glow; laughs at the silly one." },
+    fav: { name: "Favourite replay", does: "He replays one of the games he likes best.", learns: "Confidence from doing something well", why: "Going back to a game he can do is relaxing, and it shows how far he has come.", signs: "Plays happily and picks the same ones again." },
+  };
   const describe = (acts) => (acts.length === 2 && acts[0] === "fav" && acts[1] === "fav" ? "He replays two of his favourites, then looks at his gallery." : "He " + acts.map((a) => ACT_DESC[a]).join(", then ") + ".");
 
   const LESSONS = [];
@@ -113,6 +136,7 @@
     const lesson = { n: LESSONS.length + 1, week: w.n, month: w.month, day: i + 1, theme: t.id, title: t.name,
       icon: t.icon, why: t.why, focus: w.focus, together: w.together, cfg: w.cfg, showoff: !!w.showoff };
     lesson.acts = actsFor(lesson); lesson.contains = describe(lesson.acts);
+    lesson.guide = [...new Set(lesson.acts)].map((a) => Object.assign({ a }, ACT_GUIDE[a]));
     LESSONS.push(lesson);
   }));
 
@@ -123,7 +147,7 @@
       why: t.why, focus: w.focus, together: w.together, cfg: w.cfg, showoff: false, acts: ["splash", "fav"] };
   }
 
-  const API = { THEMES, WEEKS, MONTHS, LESSONS, PER_WEEK, LIVE_MONTHS, ALL_WEEKS, ALL_MONTHS, actsFor, freeLesson,
+  const API = { ACT_GUIDE, THEMES, WEEKS, MONTHS, LESSONS, PER_WEEK, LIVE_MONTHS, ALL_WEEKS, ALL_MONTHS, actsFor, freeLesson,
     themeById: (id) => THEMES.find((t) => t.id === id),
     monthOfWeek: (wk) => ALL_WEEKS[wk - 1].month };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.CURRICULUM = API;

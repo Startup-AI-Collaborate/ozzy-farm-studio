@@ -338,3 +338,5 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 .odditem.wobble { animation: wobble .5s ease-in-out; }
 .odditem.found { background: #E8F7DD; border-color: var(--grass); animation: win .7s ease-out; }
 .odditem.found::after { content: "\2713"; position: absolute; right: -4%; top: -4%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: var(--grass); color: #fff; font-size: 4.2cqw; font-weight: 700; display: grid; place-items: center; border: .5vmin solid #fff; }
+.parent .gd { margin: 8px 0; padding: 8px 10px; border-left: 4px solid var(--hay); background: rgba(246, 196, 69, .12); border-radius: 0 10px 10px 0; }
+.parent .gd p { margin: 3px 0; }
