@@ -47,7 +47,7 @@
     { n: 7, month: 2, title: "Feelings and story maths", focus: "Happy, sad and cross faces, and counting in picture stories.",
       together: "Name feelings during a favourite video or a walk on the farm.",
       cfg: { crows: 5, colours: 7, animals: 6, count: 5, faces: 3, phraseLen: 2, questions: true } },
-    { n: 8, month: 2, title: "Show-off week", focus: "Replaying favourites and a “first, then” picture routine.",
+    { n: 8, month: 2, title: "Show-off week", focus: "Replaying favourites and enjoying the gallery.",
       together: "Wave and say “hi” to a visitor or on a video call.",
       cfg: { crows: 5, colours: 7, animals: 6, count: 5, faces: 3, phraseLen: 2, questions: true }, showoff: true },
     { n: 9, month: 3, title: "Turns and sharing", focus: "“My turn, your turn” and sharing paint with Pip.",
