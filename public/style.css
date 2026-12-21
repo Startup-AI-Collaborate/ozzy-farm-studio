@@ -348,3 +348,11 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 .odditem.found::after { content: "\2713"; position: absolute; right: -4%; top: -4%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: var(--grass); color: #fff; font-size: 4.2cqw; font-weight: 700; display: grid; place-items: center; border: .5vmin solid #fff; }
 .parent .gd { margin: 8px 0; padding: 8px 10px; border-left: 4px solid var(--hay); background: rgba(246, 196, 69, .12); border-radius: 0 10px 10px 0; }
 .parent .gd p { margin: 3px 0; }
+/* Guide tab: the parent learning plan */
+.parent .gcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
+.parent .gcard { background: rgba(255,255,255,.85); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.parent .gcard span { color: #444a66; font-size: 14px; }
+.parent .gweek { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid rgba(0,0,0,.07); }
+.parent .gweek.now { background: #fff4c7; border-radius: 10px; padding: 8px; }
+.parent .gweek small { color: #2F9A72; font-weight: 600; }
+.parent a.btn { display: inline-block; text-decoration: none; }

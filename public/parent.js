@@ -1,5 +1,5 @@
 "use strict";
-/* The grown-ups area: progress report card, the plan, notes about what the family sees, monthly check-ins,
+/* The grown-ups area: progress report card, the plan, the learning plan guide for parents, notes about what the family sees, monthly check-ins,
    a learning review that feeds the next plan, and settings. Everything is stored on this device only. */
 (() => {
   const O = window.OFS, C = window.CURRICULUM, h = O.h, $ = O.$;
@@ -50,12 +50,12 @@
     const n = h("div", "parent");
     n.innerHTML = '<div class="phead"><h1>For grown-ups</h1><button class="btn grey" id="pBack">Back to play</button></div><div class="ptabs"></div><div class="pview"></div>';
     const bar = $(".ptabs", n), view = $(".pview", n);
-    const views = { progress: viewProgress, plan: viewPlan, notes: viewNotes, review: viewReview, settings: viewSettings };
+    const views = { progress: viewProgress, plan: viewPlan, guide: viewGuide, notes: viewNotes, review: viewReview, settings: viewSettings };
     const go = (t2) => {
       tab = t2; bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === t2));
       view.replaceChildren(); n.scrollTop = 0; views[t2](view, go);
     };
-    [["progress", "Progress"], ["plan", "Plan"], ["notes", "Notes"], ["review", "Review"], ["settings", "Settings"]].forEach(([k, label]) => {
+    [["progress", "Progress"], ["plan", "Plan"], ["guide", "Guide"], ["notes", "Notes"], ["review", "Review"], ["settings", "Settings"]].forEach(([k, label]) => {
       const b = h("button", "tab", label); b.dataset.t = k; b.onclick = () => go(k); bar.append(b);
     });
     $("#pBack", n).onclick = O.goHome;
@@ -157,6 +157,88 @@
         c.append(d);
       });
     });
+  }
+
+  /* ---------- guide: the parent learning plan document (Months 1 and 2), readable in the app and as the printable PDF ---------- */
+  const GUIDE = {
+    pillars: [
+      ["Play first", "Every session is a painting. Whatever he does adds colour to a farm scene that he keeps in his own gallery."],
+      ["No wrong answers", "He only taps. A wrong tap gives a gentle wobble, never a buzzer. After a pause, the right answer glows, so he always finishes with a win."],
+      ["The same shape every day", "Pip says hello, then two games, three short phrases and the painting. Knowing what comes next helps him settle."],
+      ["Understanding before speaking", "Most games ask him to listen and point. Words come when he is ready, and the microphone is always optional. Any sound counts."],
+      ["Small steps, at his pace", "Colours grow from 3 to 7, counting from 3 to 5. The app quietly adds or removes one choice depending on how he is doing, and logs it."],
+      ["People, not just a screen", "Every lesson ends with a short together moment for a grown-up or cousin: pointing, passing the brush, waiting for a turn."],
+    ],
+    day: [
+      ["Hello from Pip", "The same friendly greeting every day, so he knows what is coming."],
+      ["First game", "A listening or matching game for the day’s theme: colours, animals, numbers, feelings or a story."],
+      ["Second game", "A second, different game. Every finished round adds a piece to his painting."],
+      ["Three short phrases", "Pip says a short phrase and he can listen, tap or say it. The microphone is optional."],
+      ["The painting", "The picture is finished and goes into his gallery. Eight scenes rotate, so each painting looks different."],
+      ["Together moment", "One small thing to do with a grown-up or cousin, such as pointing, taking a turn or waving hello."],
+    ],
+    themes: {
+      colour: ["Early word understanding", "Grows from 3 colour pots to 7."],
+      sounds: ["Listening and word understanding", "Adds yes or no questions, and spotting what is in the wrong place."],
+      numbers: ["Counting and number sense", "Adds crow stories, such as three crows sit and one flies away."],
+      feelings: ["Feelings and taking turns", "Adds feelings in tiny stories, and hi, thank you and bye bye."],
+      adventure: ["Stories and sequences", "Adds the “first, then” picture routine and spot the odd one."],
+      free: ["Choice and asking for things", "Moves from tapping “more” to asking with two words."],
+    },
+  };
+  const inGames = (c) => c.colours + " colour pots, " + c.animals + " animals, counting up to " + c.count + ", " + c.faces + " feelings faces, " +
+    (c.crows ? "crow stories up to " + c.crows : "no crow stories yet") + ", " + (c.questions ? "spoken questions" : "no questions yet, only “find the…”") + ".";
+  function viewGuide(c, go) {
+    const st = state(), nm = esc(settings.name || "Ozzy");
+    const cards = (list, numbered) => '<div class="gcards">' + list.map(([t, d], i) => '<div class="gcard"><b>' + (numbered ? i + 1 + ". " : "") + esc(t) + "</b><span>" + esc(d) + "</span></div>").join("") + "</div>";
+    const top = h("div", "box");
+    top.innerHTML = '<div class="big">The Learning Plan, Months 1 and 2</div><p>What happens every day, what ' + nm + " is learning, and why we chose it. Written for parents, in plain words.</p>" +
+      '<p class="soft">' + TOTAL + " lessons · " + C.WEEKS.length + " weeks · 15 minutes a day</p>";
+    const pdf = h("a", "btn", "Open the printable plan (PDF)"); pdf.href = "/learning-plan.pdf"; pdf.target = "_blank"; pdf.rel = "noopener";
+    const toPlan = h("button", "btn grey", "Every lesson, day by day"); toPlan.onclick = () => go("plan");
+    top.append(pdf, toPlan);
+    c.append(top);
+
+    c.append(h("h2", null, "What this is for"), h("p", null, "A calm daily game of painting, made for " + nm + ". It is a short, play-based session once a day, made for one five-year-old with one goal: to help him feel confident and to connect with the people and the world around him. It is play, not school. There are no tests, and nothing he does counts as a mistake."));
+    c.append(h("div", null, cards(GUIDE.pillars)));
+    c.append(h("p", "soft", "The app supports his teachers and speech support. It does not replace them, and it is not therapy. It is a happy fifteen minutes that practises skills they are also working on, in a form " + nm + " loves: painting, farm animals and Pip the dog."));
+
+    c.append(h("h2", null, "A day in the app"), h("p", "soft", "Fifteen minutes, always in the same order."), h("div", null, cards(GUIDE.day, true)));
+    const mem = h("div", "box");
+    mem.innerHTML = "<p><b>Painting memories.</b> Each painting keeps up to three words from that day, such as cow, blue or three crows. Tap a painting and Pip says them. Now and then Pip also asks, “Remember this one? Where is the cow?”, so the picture becomes a gentle cue to what he learned.</p>" +
+      "<p><b>A missed day is fine.</b> Lessons go in order, one after another, so a missed day never skips anything. On a keen day he can play two or three. Eight painting scenes: farmhouse, red barn, duck pond, beach, climbing hill, vegetable garden, tractor field and the farm at night.</p>";
+    c.append(mem);
+
+    c.append(h("h2", null, "Six kinds of day"), h("p", "soft", "Every week follows the same six days, so there is a rhythm. The games get a little richer as the weeks go by, but the themes stay the same."));
+    const th = h("div", "gcards");
+    C.THEMES.forEach((t, i) => {
+      const g = GUIDE.themes[t.id] || ["", ""];
+      th.append(h("div", "gcard", "<b>Day " + (i + 1) + " · " + t.icon + " " + esc(t.name) + "</b><span><i>What you will see:</i> " + esc(t.contains) + "</span><span><i>What it builds:</i> " + esc(g[0]) + "</span><span><i>Why:</i> " + esc(t.why) + "</span><span><i>Later:</i> " + esc(g[1]) + "</span>"));
+    });
+    c.append(th);
+
+    c.append(h("h2", null, "Eight weeks at a glance"));
+    C.MONTHS.forEach((m) => {
+      const box = h("div", "box garc");
+      box.innerHTML = "<div class=\"big\">Month " + m.n + " · " + esc(m.title) + "</div><p>" + esc(m.intro) + "</p>";
+      C.WEEKS.filter((w) => w.month === m.n).forEach((w) => {
+        box.append(h("div", "gweek" + (w.n === st.week && !st.complete ? " now" : ""), "<b>Week " + w.n + " · " + esc(w.title) + (w.n === st.week && !st.complete ? " <small>this week</small>" : "") + "</b>" +
+          "<span><i>Focus:</i> " + esc(w.focus) + "</span><span><i>Together:</i> " + esc(w.together) + "</span><span class=\"soft\"><i>In the games:</i> " + esc(inGames(w.cfg)) + "</span>"));
+      });
+      box.append(h("p", null, "<b>What you may start to notice:</b> " + esc(m.checks.join("; ")) + "."));
+      c.append(box);
+    });
+    if (C.ALL_MONTHS.length > C.MONTHS.length) c.append(h("p", "soft", "Month 3 (turns and sharing, waiting, everyday places) is written, and we are holding it until we have seen how the first two months go."));
+
+    c.append(h("h2", null, "For grown-ups"));
+    const fg = h("div", "box");
+    fg.innerHTML = "<p><b>The grown-ups area.</b> Press and hold the faint circle at the bottom right of the home screen for about a second and a half. Inside: Progress (a report card by skill, and monthly check-ins), Plan (every lesson in detail), this Guide, Notes, Review and Settings (voice, speed, backup).</p>" +
+      "<p><b>Your notes shape the plan.</b> Log good news or worries as they happen, tag the area, and add a photo or drawing. The Review page turns these into a plain summary with a suggested focus for the next three months. Your observations are the most important information in the whole system.</p>" +
+      "<p><b>Where the information lives.</b> Everything stays on this device. There is no login. Please download a backup from Settings once in a while.</p>" +
+      "<p><b>What we do not claim.</b> The app is not therapy and does not diagnose. It does not compare " + nm + " with other children, and it makes no promises. “Practised 6 times” counts practice, not ability. A quiet round, a silent attempt or a skipped day is information, never failure.</p>" +
+      "<p><b>Tips for home.</b> Play at about the same time each day, sitting beside him rather than over him. Let him finish, and wait about ten seconds before helping. Name what he found instead of correcting: “You found the cow!” If he is tired or uninterested, stop: there is a faint skip mark at the bottom left, and tomorrow is another day.</p>" +
+      "<p><b>A few words we use.</b> Pip: the farm dog who guides him. Together moment: a small activity with a person. Show-off week (weeks 4 and 8): he replays favourites and enjoys his gallery. Memory words: the words each painting keeps.</p>";
+    c.append(fg);
   }
 
   /* ---------- notes: what the family sees ---------- */

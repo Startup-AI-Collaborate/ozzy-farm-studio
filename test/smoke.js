@@ -143,24 +143,29 @@ async function playSession(dom, label, skipOnce) {
   if (!/Week 8 of 8/.test(d.querySelector(".parent").textContent)) fail("progress should show week 8 of 8");
   if (!/48 of 48/.test(d.querySelector(".parent").textContent)) fail("progress should show 48 of 48");
   if (!d.querySelector(".skill")) fail("report card empty");
-  const tabs = () => [...d.querySelectorAll(".ptabs .tab")];
-  tabs()[1].click(); await wait(30);
+  const tab = (k) => d.querySelector('.ptabs .tab[data-t="' + k + '"]');
+  tab("plan").click(); await wait(30);
   if (d.querySelectorAll("details.ls").length !== TOTAL) fail("plan should list all lessons, got " + d.querySelectorAll("details.ls").length);
   if (d.querySelectorAll("details.ls.done").length !== TOTAL) fail("all lessons should show done");
-  tabs()[2].click(); await wait(30);
+  // guide: the parent learning plan, with all six kinds of day, all weeks and a link to the printable PDF
+  tab("guide").click(); await wait(30);
+  if (d.querySelectorAll(".gweek").length !== C.WEEKS.length) fail("guide should list every week");
+  if (!d.querySelector('a[href="/learning-plan.pdf"]')) fail("guide should link to the printable plan");
+  if (!/Free Painting/.test(d.querySelector(".parent").textContent)) fail("guide should list the six kinds of day");
+  tab("notes").click(); await wait(30);
   d.querySelector("#evText").value = "He pointed at the cow and looked at me.";
   d.querySelector("#evTags button").click();
   d.querySelector("#evSave").click(); await wait(60);
   const evs = JSON.parse(w.localStorage.getItem("ofs:events") || "[]");
   if (evs.length !== 1 || evs[0].tags.length !== 1 || evs[0].type !== "good") fail("note not saved: " + JSON.stringify(evs));
   if (!/pointed at the cow/.test(d.querySelector(".parent").textContent)) fail("note not shown");
-  tabs()[0].click(); await wait(30);
+  tab("progress").click(); await wait(30);
   const startCI = [...d.querySelectorAll(".ci .btn")][0]; if (!startCI) fail("no check-in button"); startCI.click(); await wait(30);
   d.querySelector(".rate .chip2").click(); d.querySelector("#ciBox textarea").value = "Settled in well.";
   [...d.querySelectorAll("#ciBox .btn")].find((b) => /Save/.test(b.textContent)).click(); await wait(30);
   const cis = JSON.parse(w.localStorage.getItem("ofs:checkins") || "{}");
   if (!cis[1] || cis[1].improved !== "Settled in well." || cis[1].ratings[0] !== 0) fail("check-in not saved: " + JSON.stringify(cis));
-  tabs()[3].click(); await wait(30);
+  tab("review").click(); await wait(30);
   const rv = d.querySelector(".review").textContent;
   ["PROGRESS", "SKILLS IN THE APP", "ADJUSTMENTS THE APP MADE", "MONTHLY CHECK-INS", "NOTES FROM THE FAMILY", "SUGGESTED FOCUS"].forEach((h) => { if (!rv.includes(h)) fail("review missing " + h); });
   if (!/pointed at the cow/.test(rv) || !/Settled in well/.test(rv) || !/Settles into the routine: Not yet/.test(rv)) fail("review missing notes or check-in");
@@ -169,7 +174,7 @@ async function playSession(dom, label, skipOnce) {
   if (![...d.querySelectorAll(".btn")].some((b) => /Month 1 \(/.test(b.textContent))) fail("gallery book buttons missing");
   const book = await w.OFS.buildBookHTML(1);
   if (!/gallery book: Month 1/.test(book) || !/<svg/.test(book) || !/class="w"/.test(book)) fail("gallery book html wrong");
-  tabs()[4].click(); await wait(60);
+  tab("settings").click(); await wait(60);
   if (!d.querySelector("#pName") || ![...d.querySelectorAll(".btn")].some((b) => /backup/i.test(b.textContent))) fail("settings missing");
   d.querySelector("#pBack").click(); await wait(30);
   if (!d.querySelector(".home")) fail("back to play failed");
@@ -181,6 +186,6 @@ async function playSession(dom, label, skipOnce) {
   await wait(300);
 
   if (errors.length) fail("Browser errors:\n" + errors.slice(0, 5).join("\n"));
-  console.log("OK: all " + TOTAL + " lessons play to a finished painting in order; adaptation, bonus play and plan end handled; together moment, report card, plan, notes, check-in, review and settings all work.");
+  console.log("OK: all " + TOTAL + " lessons play to a finished painting in order; adaptation, bonus play and plan end handled; together moment, report card, plan, guide, notes, check-in, review and settings all work.");
   w.close(); server.close(); process.exit(0);
 })().catch((e) => { console.error("FAIL:", e.message); process.exit(1); });

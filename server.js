@@ -11,7 +11,7 @@ const MIME = {
   ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json",
   ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
-  ".wav": "audio/wav", ".ogg": "audio/ogg",
+  ".wav": "audio/wav", ".ogg": "audio/ogg", ".pdf": "application/pdf",
 };
 
 function list(dir, exts) {
