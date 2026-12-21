@@ -218,6 +218,7 @@
     speaker: '<svg viewBox="0 0 48 48"><path d="M8 19h8l10-8v26l-10-8H8z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M32 17a10 10 0 0 1 0 14M37 12a17 17 0 0 1 0 24" ' + W + "/></svg>",
     home: '<svg viewBox="0 0 48 48"><path d="M7 24L24 9l17 15M13 21v18h22V21" ' + W + "/></svg>",
     gallery: '<svg viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="4" ' + W + '/><path d="M11 34l10-12 7 8 4-5 7 9" ' + W + '/><circle cx="32" cy="18" r="3" fill="#fff"/></svg>',
+    tick: '<svg viewBox="0 0 48 48"><path d="M11 25l9 9 17-19" ' + W + "/></svg>",
     brush: '<svg viewBox="0 0 100 100"><path d="M72 12l16 16-38 38-16-16z" fill="#fff"/><path d="M34 50c-11 0-18 8-18 17 0 8-5 13-10 15 15 7 38 3 45-14z" fill="#F6C445"/></svg>',
   };
 
@@ -458,6 +459,90 @@
       });
       track("splash", true); await sleep(500); await rewardPaint();
     }
+  }
+
+  /* ---------- finger painting: a big white canvas. He drags a finger (or the mouse) to paint, or just taps for a dot.
+     Big paint pots change the colour, and he presses the green tick when he decides it is finished. No timer ends it. ---------- */
+  function fingerCanvas(parent) {
+    return new Promise((resolve) => {
+      const me = cur, wrap = h("div", "fp"), pots = h("div", "fppots"), cv = h("canvas", "fpcanvas"), done = h("button", "round next fpdone", ICON.tick);
+      cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Painting canvas"); done.setAttribute("aria-label", "All done");
+      let col = COLORS[0], used = new Set(), marks = 0, ctx = null, last = null, down = false, finished = false;
+      const potBtns = COLORS.map((c) => {
+        const b = h("button", "fppot", potSVG(c.hex)); b.setAttribute("aria-label", c.n);
+        b.onclick = () => { col = c; potBtns.forEach((x) => x.classList.toggle("on", x === b)); sfx.tick(); say(c.n, { rate: 0.8 }).catch(() => {}); };
+        return b;
+      });
+      potBtns[0].classList.add("on");
+      pots.append(...potBtns); wrap.append(pots, cv, done); parent.append(wrap);
+      /* Size the canvas to its box (sharp on retina). On a rotate, the painting so far is kept and stretched to the new box. */
+      const size = () => {
+        if (finished || me !== cur) return;
+        const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width * dpr), hh = Math.round(r.height * dpr);
+        if (cv.width === w && cv.height === hh && ctx) return;
+        let old = null;
+        if (ctx) { old = document.createElement("canvas"); old.width = cv.width; old.height = cv.height; const oc = old.getContext("2d"); if (oc) oc.drawImage(cv, 0, 0); else old = null; }
+        cv.width = w; cv.height = hh; ctx = cv.getContext("2d"); if (!ctx) return;
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, hh);
+        if (old) ctx.drawImage(old, 0, 0, w, hh);
+      };
+      size(); requestAnimationFrame(size); window.addEventListener("resize", size);
+      const pt = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX || 0) - r.left) * cv.width / (r.width || 1), ((e.clientY || 0) - r.top) * cv.height / (r.height || 1)]; };
+      const brush = () => Math.max(8, cv.width * 0.045);
+      const dot = (p) => { if (!ctx) return; ctx.fillStyle = col.hex; ctx.beginPath(); ctx.arc(p[0], p[1], brush() / 2, 0, Math.PI * 2); ctx.fill(); };
+      const line = (a, b) => {
+        if (!ctx) return;
+        ctx.strokeStyle = col.hex; ctx.lineWidth = brush(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      };
+      cv.addEventListener("pointerdown", (e) => {
+        if (finished || down) return; e.preventDefault(); down = true;
+        try { cv.setPointerCapture(e.pointerId); } catch (er) { /* not supported */ }
+        if (!ctx) size();
+        last = pt(e); dot(last); marks++; used.delete(col); used.add(col); cv.dataset.marks = marks; sfx.splat();
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (!down || finished) return; e.preventDefault();
+        const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; (evs.length ? evs : [e]).forEach((ev) => { const p = pt(ev); line(last, p); last = p; });
+      });
+      const up = () => { down = false; last = null; };
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => cv.addEventListener(ev, up));
+      cv.addEventListener("contextmenu", (e) => e.preventDefault());
+      /* A gentle invitation if the canvas is still empty, twice at most. Never a push to finish. */
+      let nudges = 0;
+      every(() => { if (me !== cur || finished || marks || nudges >= 2) return; nudges++; cv.classList.remove("nudge"); void cv.offsetWidth; cv.classList.add("nudge"); say("Paint with your finger!", { rate: 0.8 }).catch(() => {}); }, 20000);
+      done.onclick = () => {
+        if (finished || me !== cur) return;
+        finished = true; window.removeEventListener("resize", size); sfx.tick(); done.classList.add("win");
+        resolve({ marks, col, used: [...used] });
+      };
+    });
+  }
+  async function actFinger() {
+    const n = h("div", "scene fpscene"); thumb.hidden = true; show(n);
+    say("Paint with your finger!", { rate: 0.8 }).catch(() => {});
+    const r = await fingerCanvas(n);
+    track("finger", true);
+    if (r.marks) remember({ w: r.col.n, k: "colour", e: r.col.hex, q: r.col.n, first: false, extra: true });
+    await say(r.marks ? "What a lovely painting!" : "All done!", { rate: 0.8 });
+    /* Like every activity, it fills three parts of the day's painting, in the colours he painted with most recently. */
+    thumb.hidden = false; thumb.innerHTML = paintingSVG(fills, -1, session.extras);
+    const cols = r.used.slice(-3).reverse().map((c) => c.hex);
+    paintNext(cols[2]); paintNext(cols[1]); await sleep(300);
+    await rewardPaint(cols[0]);
+  }
+  /* Finger painting straight from the home screen, any time, outside the lesson plan. */
+  function freePaint() {
+    cur++; const me = cur; thumb.hidden = true; homeBtn.hidden = false; skipBtn.hidden = true;
+    const n = h("div", "scene fpscene"); show(n);
+    say("Paint with your finger!", { rate: 0.8 }).catch(() => {});
+    fingerCanvas(n).then(async (r) => {
+      if (me !== cur) return;
+      track("finger", true); sfx.chime(); confetti();
+      try { await say(r.marks ? "What a lovely painting!" : "All done!", { rate: 0.8 }); await sleep(600); } catch (e) { return; }
+      if (me === cur) goHome();
+    });
   }
 
   const ANIMALS = {
@@ -912,7 +997,7 @@
   }
 
   const ACT = { colour: actColour, splash: actSplash, sound: actSound, words: actWords, count: actCount, climb: actClimb, feelings: actFeelings, turns: actTurns, request: actRequest, story: actStory,
-    yesno: actYesNo, crows: actCrows, firstthen: actFirstThen, greet: actGreet, request2: actAsk2, feelstory: actFeelStory, odd: actOdd };
+    yesno: actYesNo, crows: actCrows, firstthen: actFirstThen, greet: actGreet, request2: actAsk2, feelstory: actFeelStory, odd: actOdd, finger: actFinger };
   const FAVS = ["colour", "sound", "words", "count", "climb", "feelings", "turns"];
   /* A favourite is the activity he has practised most (a little randomness breaks ties), never one already in today's lesson. */
   function pickFav(avoid) {
@@ -1009,7 +1094,7 @@
     const pl = planNow(); session = { lesson: pl.lesson, bonus: pl.bonus, swap: !!pl.swap, scene: SC.forLesson(pl.lesson.n, prog.gallery.length).id, mem: [], extras: [], recs: {} };
     REGIONS = SC.byId(session.scene).regions; fills = Array(REGIONS.length).fill(null);
     thumb.hidden = false; thumb.innerHTML = paintingSVG(fills, -1, session.extras); homeBtn.hidden = false; skipBtn.hidden = false;
-    const go = async (name, fn) => { if (await step(name, fn)) me = cur; };
+    const go = async (name, fn) => { if (await step(name, fn)) me = cur; thumb.hidden = false; }; // finger painting hides the thumb; a skip must not leave it hidden
     try {
       await go("hello", stepHello);
       if (!session.bonus) await go("recall", stepRecall);
@@ -1023,13 +1108,14 @@
   function goHome() {
     cur++; thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true;
     const n = h("div", "home"), pl = planNow();
-    n.innerHTML = '<div class="title"></div><div class="hero"><button class="guide big" aria-label="Pip the dog">🐶</button><button class="play" aria-label="Start painting">' + ICON.brush + '<span class="tbadge"></span></button></div><div class="lname"></div><div class="row"><button class="round" aria-label="Paintings">' + ICON.gallery + '</button><div class="gwrap"><span class="gtip">grown-ups<br>press and hold</span><button class="dot" aria-label="Grown-ups (press and hold)"></button></div></div>';
+    n.innerHTML = '<div class="title"></div><div class="hero"><button class="guide big" aria-label="Pip the dog">🐶</button><button class="play" aria-label="Start painting">' + ICON.brush + '<span class="tbadge"></span></button></div><div class="lname"></div><div class="row"><div class="lrow"><button class="round" aria-label="Paintings">' + ICON.gallery + '</button><button class="round fpbtn" aria-label="Finger painting">🖐️</button></div><div class="gwrap"><span class="gtip">grown-ups<br>press and hold</span><button class="dot" aria-label="Grown-ups (press and hold)"></button></div></div>';
     $(".title", n).textContent = settings.name + "’s Farm Studio";
     $(".tbadge", n).textContent = pl.lesson.icon;
     $(".lname", n).textContent = pl.complete ? "Free painting" : (pl.swap ? "Today: " : "") + pl.lesson.title;
     $(".guide", n).onclick = () => { audio(); say("Hello!", { rate: 0.75 }).catch(() => {}); };
     $(".play", n).onclick = () => { audio(); if (hasTTS) try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) { /* ignore */ } runSession(); };
     $(".row .round", n).onclick = gallery;
+    $(".fpbtn", n).onclick = () => { audio(); freePaint(); };
     holdButton($(".dot", n), 1500, () => { if (window.OFS && window.OFS.openParent) window.OFS.openParent(); });
     show(n);
   }
