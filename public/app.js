@@ -274,6 +274,7 @@
   function holdButton(el, ms, fn) {
     let t = 0;
     const stop = () => { clearTimeout(t); el.classList.remove("holding"); };
+    el.style.setProperty("--hold", ms + "ms"); // lets CSS fill the button over exactly the hold time
     el.addEventListener("pointerdown", () => { el.classList.add("holding"); t = setTimeout(() => { stop(); fn(); }, fast() ? 5 : ms); });
     ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => el.addEventListener(ev, stop));
     el.addEventListener("keydown", (e) => { if (e.key === "Enter") fn(); });
@@ -953,10 +954,14 @@
     const L = session.lesson, n = h("div", "scene tg");
     n.innerHTML = '<div class="tgico">🤝</div><div class="tgbox"><b>Together moment</b><p></p><small>Grown-up: press and hold the tick when you have done it.</small></div><div class="row2"><button class="round next" id="tgYes" aria-label="We did it (press and hold)">✓</button><button class="round" id="tgHome" aria-label="Home"></button></div>';
     $("p", n).textContent = L.together; $("#tgHome", n).innerHTML = ICON.home; $("#tgHome", n).onclick = goHome;
+    /* The tick fills while held, so the grown-up can see it working. Once saved it turns green, says so, and goes home by itself. */
     holdButton($("#tgYes", n), 700, () => {
-      if ($("#tgYes", n).classList.contains("saved")) return;
+      const yes = $("#tgYes", n);
+      if (yes.classList.contains("saved")) return;
       prog.together.push({ n: L.n, week: L.week, ts: Date.now(), day: today() }); saveProg();
-      $("#tgYes", n).classList.add("saved"); sfx.chime();
+      yes.classList.add("saved"); yes.setAttribute("aria-label", "Saved"); sfx.chime();
+      const note = $("small", n); note.textContent = "Saved. Going home…"; note.classList.add("ok");
+      later(goHome, 1800);
     });
     show(n);
   }
