@@ -20,7 +20,7 @@
       contains: "A short story journey with Pip, with pictures to find along the way.",
       why: "Stories link words into sequences and give words a place to be used." },
     { id: "free", name: "Free Painting", icon: "🖌️",
-      contains: "Asks for paint and help by tapping, paints freely and replays a favourite.",
+      contains: "Asks for paint and help by tapping, finger-paints freely on a big canvas and replays a favourite.",
       why: "Choice and asking for things build confidence and early communication." },
   ];
 
@@ -89,7 +89,8 @@
     request: "asks for more paint or help by tapping a picture", request2: "asks with two words by tapping two pictures",
     yesno: "answers yes or no questions about pictures", crows: "solves picture story-maths, like 3 crows sit and 1 flies away",
     firstthen: "follows a “first, then” picture routine", greet: "practises hi, thank you and bye bye", feelstory: "works out how Pip feels in little stories",
-    odd: "spots the picture that is in the wrong place, like a cow in the kitchen", fav: "replays a favourite",
+    odd: "spots the picture that is in the wrong place, like a cow in the kitchen",
+    finger: "finger-paints freely on a big canvas, choosing his own colours", fav: "replays a favourite",
   };
   function actsFor(lesson) {
     const w = lesson.week, m2 = w >= 5, odd = w % 2 === 1;
@@ -100,7 +101,7 @@
       case "numbers": a = m2 ? ["crows", odd ? "count" : "climb"] : ["count", "climb"]; break;
       case "feelings": a = m2 ? (odd ? ["feelings", "greet"] : ["feelstory", "turns"]) : ["feelings", "turns"]; break;
       case "adventure": a = m2 ? ["story", w === 7 ? "odd" : "firstthen"] : ["story", "words"]; break;
-      default: a = w >= 6 ? ["request2", "splash"] : w >= 3 ? ["request", "splash"] : ["splash", "fav"];
+      default: a = w >= 6 ? ["request2", "finger"] : w >= 3 ? ["request", "finger"] : ["finger", "fav"];
     }
     /* Show-off weeks: replay his favourites, and the painting screen points him to his gallery. */
     if (lesson.showoff) a = lesson.theme === "free" ? ["fav", "fav"] : [a[0], "fav"];
@@ -111,7 +112,8 @@
      Plain words, no promises: these are things to notice, not a test. Shown in the grown-ups Plan tab and in the printed plan. */
   const ACT_GUIDE = {
     colour: { name: "Colours", does: "Pip asks for a colour and he taps the matching paint pot. More pots appear as the weeks go on.", learns: "Colour names and matching", why: "Colours are concrete words he can see, and they give easy, happy wins early in the routine.", signs: "Taps a pot without waiting for the glow; says or hums the colour." },
-    splash: { name: "Splash painting", does: "He taps a big canvas and paint splashes across it in the colours he chooses.", learns: "Cause and effect, and free choice", why: "There is no wrong answer here. He is rewarded for trying, and he gets to express himself the way he likes best.", signs: "Chooses different colours; looks up to show you." },
+    splash: { name: "Splash painting", does: "He taps a big canvas and a splash of paint lands where he taps. Each tap brings the next colour, and Pip names it.", learns: "Cause and effect, and hearing colour names", why: "There is no wrong answer here. Every tap makes something happen, and he hears a colour name each time.", signs: "Taps eagerly; repeats a colour name; looks up to show you." },
+    finger: { name: "Finger painting", does: "He paints on a big white canvas by dragging a finger (or the mouse), or just tapping for dots. He picks colours from big paint pots and presses the green tick when he decides it is finished.", learns: "Free choice, and moving his hand with purpose", why: "There is no right or wrong painting. He chooses the colours and when it is finished, and the paint follows his finger.", signs: "Picks colours himself; makes lines as well as dots; shows you his painting." },
     sound: { name: "Animal sounds", does: "He hears an animal sound and taps the animal that makes it.", learns: "Listening, and linking a sound to a picture", why: "Understanding sounds and words comes before speaking, and these are animals he knows from the farm.", signs: "Goes straight to the right animal; copies the sound." },
     words: { name: "Word pictures", does: "Pip says a word, such as dog, shell or boat, and he taps the matching picture out of three.", learns: "Understanding spoken words", why: "Understanding words is the base that speech grows from.", signs: "Taps before the glow appears; repeats the word after Pip." },
     count: { name: "Counting objects", does: "He counts pebbles, eggs or shells into a basket, one at a time.", learns: "One-to-one counting", why: "Touching each thing once, while hearing its number, builds a real sense of how many.", signs: "Touches each one once; says or hums the numbers." },
@@ -143,8 +145,8 @@
   /* Extra play on a day when today's lesson is already done. It never advances the plan. */
   function freeLesson(week) {
     const w = WEEKS[Math.min(Math.max(week, 1), WEEKS.length) - 1], t = THEMES[5];
-    return { n: 0, week: w.n, month: w.month, day: 6, theme: "free", title: "Bonus play", icon: t.icon, contains: describe(["splash", "fav"]),
-      why: t.why, focus: w.focus, together: w.together, cfg: w.cfg, showoff: false, acts: ["splash", "fav"] };
+    return { n: 0, week: w.n, month: w.month, day: 6, theme: "free", title: "Bonus play", icon: t.icon, contains: describe(["finger", "fav"]),
+      why: t.why, focus: w.focus, together: w.together, cfg: w.cfg, showoff: false, acts: ["finger", "fav"] };
   }
 
   const API = { ACT_GUIDE, THEMES, WEEKS, MONTHS, LESSONS, PER_WEEK, LIVE_MONTHS, ALL_WEEKS, ALL_MONTHS, actsFor, freeLesson,

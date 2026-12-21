@@ -9,7 +9,7 @@ A calm, painting-themed daily play session for Ozzy (about 15 minutes), now foll
 4. **Finished painting** saved to the gallery
 5. **Together moment**: a short activity for a grown-up or cousin (shown on the 🤝 button after the painting)
 
-Rules: tapping only, 2–3 big pictures per screen, wrong taps just wobble, the right answer glows after a while, the microphone is always optional, and any sound counts. Questions are spoken aloud (“Where is the cow?” from Month 2).
+Rules: tapping only (finger painting is the one exception: he can drag to paint, and taps paint too), 2–3 big pictures per screen, wrong taps just wobble, the right answer glows after a while, the microphone is always optional, and any sound counts. Questions are spoken aloud (“Where is the cow?” from Month 2).
 
 ## The plan
 `public/curriculum.js` holds the plan as data: 6 themed days a week. Months 1 and 2 are live; set `LIVE_MONTHS` there to switch on Month 3 when it is ready.
@@ -21,11 +21,14 @@ Rules: tapping only, 2–3 big pictures per screen, wrong taps just wobble, the 
 | 3 | Number Stories | counting objects, counting rope |
 | 4 | Feelings and Friends | feelings faces, taking turns with Pip |
 | 5 | Adventure Day | story with Pip, word pictures |
-| 6 | Free Painting | asking for “more” and “help” (two-word requests from week 6), splashing, a favourite |
+| 6 | Free Painting | asking for “more” and “help” (two-word requests from week 6), finger painting, a favourite |
 
 From week 5 the mix grows: **spot the odd one** (a familiar place with something in the wrong spot, like a cow in the kitchen; weeks 6 and 7, two odd ones in week 7), crow number stories (3 crows sit, 1 flies away, how many are left?), yes/no, “first, then” picture routines, greetings (hi, thank you, bye bye) and “how does Pip feel?” stories.
 
 Each finished lesson unlocks the next, in order, so a missed day never skips anything and a keen day can hold two or three lessons. The play button shows today’s lesson name. Hidden skip: press and hold the faint mark bottom-left for one second to move past a step (the lesson still ends with the painting; skips are noted in Progress). Swap today: in the grown-ups Plan tab, “Do this one today” plays another lesson today without moving the plan; the planned lesson stays next.
+
+## Finger painting
+A big white canvas: he drags a finger (or the mouse) to paint, or taps for dots. Seven big paint pots down the side change the colour (Pip names it), and the green tick finishes when *he* decides. No timer ends it; if the canvas stays empty, Pip invites him twice at most. It plays on Free Painting days (instead of tap-to-splash, which stays on Colour Day) and from the yellow 🖐️ button on the home screen any time, outside the plan. In a lesson it fills three parts of the day's painting in the colours he used. The finger painting itself is not saved yet.
 
 ## Grown-ups area
 On the home screen, press and hold the small faint circle (bottom right) for 1.5 seconds.

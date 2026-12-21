@@ -8,6 +8,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let errors = [];
 const fail = (m) => { throw new Error(m); };
 
+function paintStroke(window, cv) {
+  const ev = (t, x, y) => cv.dispatchEvent(Object.assign(new window.MouseEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y })));
+  ev("pointerdown", 10, 10); ev("pointermove", 40, 30); ev("pointerup", 40, 30);
+  if (cv.dataset.marks !== "1") fail("finger painting did not register a mark");
+}
+
 async function playSession(dom, label, skipOnce) {
   const { window } = dom, d = window.document;
   const start = Date.now();
@@ -25,8 +31,11 @@ async function playSession(dom, label, skipOnce) {
       d.querySelector("#app > .overlay").click();
       if (d.querySelector("#app > .overlay")) fail("zoom overlay did not close");
     }
+    // finger painting: paint one stroke (down, move, up), then press the green tick
+    const fp = d.querySelector(".fpcanvas:not([data-marks])");
+    if (fp) { paintStroke(window, fp); continue; }
     const el = d.querySelector(".card[data-correct]") || d.querySelector(".odditem[data-odd]:not(.found)") || d.querySelector(".card[data-any]") || d.querySelector(".respond .next") ||
-      d.querySelector(".item:not([data-got])") || d.querySelector(".round.up") || d.querySelector(".splashpad") || d.querySelector(".turnpad.mine") || d.querySelector(".ftbox:not(.locked):not(.done)") || d.querySelector(".greetbtn");
+      d.querySelector(".item:not([data-got])") || d.querySelector(".round.up") || d.querySelector(".splashpad") || d.querySelector(".turnpad.mine") || d.querySelector(".fpdone") || d.querySelector(".ftbox:not(.locked):not(.done)") || d.querySelector(".greetbtn");
     if (el) el.click();
   }
   fail(label + ": session did not finish. Stage: " + d.querySelector("#stage").innerHTML.slice(0, 300));
@@ -36,6 +45,11 @@ async function playSession(dom, label, skipOnce) {
   // curriculum sanity
   const TOTAL = C.LESSONS.length; if (TOTAL !== 48 || C.WEEKS.length !== 8) fail("expected 48 lessons in 8 weeks, got " + TOTAL);
   C.LESSONS.forEach((l) => { if (!l.together || !l.contains || !l.why || !l.focus) fail("lesson " + l.n + " is missing text"); if (!C.actsFor(l).length) fail("lesson " + l.n + " has no activities"); });
+
+  // free painting days use the finger painting canvas; colour days keep splash painting
+  C.LESSONS.filter((l) => l.theme === "free" && !l.showoff).forEach((l) => { if (!C.actsFor(l).includes("finger")) fail("free painting lesson " + l.n + " should finger-paint"); });
+  C.LESSONS.filter((l) => l.theme === "colour" && !l.showoff).forEach((l) => { if (!C.actsFor(l).includes("splash")) fail("colour lesson " + l.n + " should splash-paint"); });
+  if (!C.ACT_GUIDE.finger || /colours he chooses/.test(C.ACT_GUIDE.splash.does)) fail("plan text for painting activities is wrong");
 
   // show-off weeks (4 and 8) replay favourites and send him to his gallery
   [4, 8].forEach((wk) => C.LESSONS.filter((l) => l.week === wk).forEach((l) => { if (!C.actsFor(l).includes("fav")) fail("show-off lesson " + l.n + " should replay a favourite"); }));
@@ -111,7 +125,7 @@ async function playSession(dom, label, skipOnce) {
   for (let i = 1; i < sc.length; i++) if (sc[i] === sc[i - 1]) fail("neighbouring paintings share a scene at " + i);
 
   prog.lessons.forEach((l, i) => { if (l.n !== i + 1) fail("lessons out of order at " + i); });
-  ["colour", "sound", "words", "count", "climb", "feelings", "turns", "request", "story", "phrases", "splash", "yesno", "odd", "crows", "firstthen", "greet", "ask2", "feelstory", "recall"].forEach((k) => {
+  ["colour", "sound", "words", "count", "climb", "feelings", "turns", "request", "story", "phrases", "splash", "finger", "yesno", "odd", "crows", "firstthen", "greet", "ask2", "feelstory", "recall"].forEach((k) => {
     if (!prog.stats[k] || !prog.stats[k].r) fail("no progress tracked for " + k);
   });
   // every painting remembers up to three words and a few extras
@@ -136,6 +150,18 @@ async function playSession(dom, label, skipOnce) {
   if (!/What did we paint here/.test(d.querySelector(".pnt .gpanel p").textContent)) fail("grown-up prompt missing");
   d.querySelector(".pnt .pclose").click(); if (d.querySelector(".pnt")) fail("overlay did not close");
   d.querySelector(".gallery .round.next").click(); await wait(30);
+
+  // finger painting from the home screen: paint, press the tick, and it goes home by itself
+  const fp0 = prog.stats.finger.r;
+  d.querySelector(".fpbtn").click(); await wait(30);
+  if (!d.querySelector(".fpcanvas") || d.querySelectorAll(".fppot").length < 5) fail("finger painting screen missing canvas or pots");
+  d.querySelectorAll(".fppot")[1].click();
+  if (!d.querySelectorAll(".fppot")[1].classList.contains("on")) fail("tapping a pot should pick it");
+  paintStroke(w, d.querySelector(".fpcanvas"));
+  d.querySelector(".fpdone").click(); await wait(150);
+  if (!d.querySelector(".home")) fail("finger painting should go home after the tick");
+  if (prog.stats.finger.r !== fp0 + 1) fail("home finger painting not tracked");
+  if (prog.lessons.length !== TOTAL) fail("home finger painting must not move the plan");
 
   // grown-ups area
   d.querySelector(".dot").dispatchEvent(new w.Event("pointerdown")); await wait(80);

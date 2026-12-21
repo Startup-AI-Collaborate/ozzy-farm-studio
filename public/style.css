@@ -348,3 +348,22 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 .odditem.found::after { content: "\2713"; position: absolute; right: -4%; top: -4%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: var(--grass); color: #fff; font-size: 4.2cqw; font-weight: 700; display: grid; place-items: center; border: .5vmin solid #fff; }
 .parent .gd { margin: 8px 0; padding: 8px 10px; border-left: 4px solid var(--hay); background: rgba(246, 196, 69, .12); border-radius: 0 10px 10px 0; }
 .parent .gd p { margin: 3px 0; }
+
+/* finger painting: pots on one side, a big canvas, the green tick on the other */
+.fp { display: flex; align-items: center; justify-content: center; gap: 2.5vmin; width: 100%; height: 100%; }
+.fppots { display: flex; flex-direction: column; gap: 1.2vmin; flex: none; }
+.fppot { width: min(11vmin, 78px); aspect-ratio: 1; transition: transform .15s; }
+.fppot svg { width: 100%; height: 100%; filter: drop-shadow(0 .5vmin 0 var(--shadow)); }
+.fppot.on { transform: scale(1.22) translateX(.8vmin); }
+.fpcanvas { width: min(calc(100vw - 42vmin), calc((100vh - 8vmin) * 4 / 3), 1000px); aspect-ratio: 4 / 3; background: #fff; border: .8vmin solid var(--ink); border-radius: 3vmin; box-shadow: 0 1vmin 0 var(--shadow); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; flex: none; }
+.fpcanvas.nudge { animation: padglow 1.4s ease-in-out; }
+.fpdone { flex: none; width: min(16vmin, 100px); }
+.fpdone.win { animation: win .7s ease-out; }
+.lrow { display: flex; gap: 3vmin; align-items: center; }
+.fpbtn { background: var(--hay); font-size: min(10vmin, 60px); line-height: 1; }
+@media (orientation: portrait) {
+  .fp { flex-direction: column; }
+  .fppots { flex-direction: row; }
+  .fppot.on { transform: scale(1.22) translateY(.8vmin); }
+  .fpcanvas { width: min(94vw, calc((100vh - 40vmin) * 4 / 3)); }
+}
