@@ -214,7 +214,15 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 .tgbox b { font-size: 20px; } .tgbox p { margin: 8px 0; } .tgbox small { color: #555a75; }
 .row2 { display: flex; gap: 6vmin; }
 #tgYes { color: #fff; font-size: min(12vmin, 76px); font-weight: 600; line-height: 1; }
+#tgYes { position: relative; overflow: hidden; isolation: isolate; }
+/* hold-to-save: a soft fill rises from the bottom over the hold time; letting go early empties it */
+#tgYes::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #2F9A72; transform: scaleY(0); transform-origin: bottom; }
+#tgYes.holding::before { transform: scaleY(1); transition: transform var(--hold, .7s) linear; }
 #tgYes.saved { background: #2F9A72; box-shadow: none; }
+.tgbox small.ok { color: #2F9A72; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  #tgYes.holding::before { transform: scaleY(1); opacity: .6; }
+}
 
 /* grown-ups dashboard */
 .phead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

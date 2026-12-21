@@ -73,7 +73,7 @@ async function playSession(dom, label, skipOnce) {
   if (!d.querySelector(".tgbox p").textContent) fail("together text missing");
   d.querySelector("#tgYes").dispatchEvent(new w.Event("pointerdown")); await wait(60);
   if (prog.together.length !== 1) fail("together moment was not saved");
-  d.querySelector("#tgHome").click(); await wait(30);
+  if (!d.querySelector(".home .lname")) fail("together moment should go home by itself after saving");
 
   // hidden skip: holding the faint mark moves past one step, the lesson still finishes and counts
   prog.lessons.forEach((l) => { l.day = "2000-01-01"; });
