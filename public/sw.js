@@ -1,7 +1,7 @@
-const C = "ofs-v8";
+const C = "ofs-v9";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/style.css", "/app.js", "/curriculum.js", "/scenes.js", "/oddscenes.js", "/parent.js", "/icon.svg", "/manifest.webmanifest"])));
+  e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/style.css", "/app.js", "/curriculum.js", "/scenes.js", "/oddscenes.js", "/parent.js", "/icon.svg", "/manifest.webmanifest", "/learning-plan.pdf"])));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
