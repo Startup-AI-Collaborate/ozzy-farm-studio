@@ -30,6 +30,9 @@ Each finished lesson unlocks the next, in order, so a missed day never skips any
 ## Finger painting
 A big white canvas: he drags a finger (or the mouse) to paint, or taps for dots. Seven big paint pots down the side change the colour (Pip names it), and the green tick finishes when *he* decides. No timer ends it; if the canvas stays empty, Pip invites him twice at most. It plays on Free Painting days (instead of tap-to-splash, which stays on Colour Day) and from the yellow 🖐️ button on the home screen any time, outside the plan. In a lesson it fills three parts of the day's painting in the colours he used. The finger painting itself is not saved yet.
 
+## Colouring pictures
+The 🖐️ button first shows three big pictures: line sketches to colour (flower, butterfly, fish, duck, house) or the white page, with an arrow for more. In a sketch he picks a paint pot and rubs his finger over a part. The paint stays inside the part where his finger went down. When a part is nearly covered, the last gaps fill and Pip names it in two words (“pink petals”). Any colour is fine anywhere, and the tick finishes whenever he likes. Sketches are data in `public/sketches.js`.
+
 ## Grown-ups area
 On the home screen, press and hold the small faint circle (bottom right) for 1.5 seconds.
 - **Progress**: week and month, report card per skill, together moments, monthly check-ins

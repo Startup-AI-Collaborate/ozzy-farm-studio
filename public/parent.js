@@ -9,7 +9,7 @@
   const SKILLS = [
     ["colour", "Colours", true], ["sound", "Animal sounds", true], ["words", "Word pictures", true], ["feelings", "Feelings", true],
     ["count", "Counting objects", false], ["climb", "Counting rope", false], ["turns", "Taking turns", false],
-    ["request", "Asking for things", false], ["ask2", "Two-word requests", false], ["story", "Story time", false], ["phrases", "Short phrases", false], ["splash", "Splash painting", false], ["finger", "Finger painting", false],
+    ["request", "Asking for things", false], ["ask2", "Two-word requests", false], ["story", "Story time", false], ["phrases", "Short phrases", false], ["splash", "Splash painting", false], ["finger", "Finger painting", false], ["sketch", "Colouring pictures", false],
     ["recall", "Remembering earlier paintings", true], ["yesno", "Yes and no", true], ["odd", "Spot the odd one", true], ["crows", "Number stories", true], ["feelstory", "Feelings in stories", true], ["firstthen", "First, then", false], ["greet", "Hi, thank you, bye bye", false],
   ];
   const TAGS = ["Looking and pointing", "Understanding", "Speaking and sounds", "Being with others", "Mood and behaviour", "Other"];

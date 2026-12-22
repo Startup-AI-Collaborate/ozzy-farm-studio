@@ -461,20 +461,62 @@
     }
   }
 
+  /* ---------- colouring a sketch: the paint stays inside the part where his finger went down, so covering the sky never spoils the flower.
+     Any colour is right anywhere. Once a part is nearly covered, the last little gaps fill themselves and Pip names what he made ("pink petals"). ---------- */
+  function sketchPainter(sk) {
+    if (!window.Path2D) return null;
+    const probe = document.createElement("canvas").getContext("2d"); if (!probe) return null;
+    const parts = sk.parts.map((p) => ({ n: p.n, shapes: p.d.map((d) => new Path2D(d)), pts: [], left: 0, full: false }));
+    const hit = (x, y) => { for (let i = parts.length - 1; i >= 0; i--) if (parts[i].shapes.some((s) => probe.isPointInPath(s, x, y))) return parts[i]; return null; };
+    /* A grid of sample points shows how much of each part he has covered. */
+    for (let y = 2.5; y < 300; y += 5) for (let x = 2.5; x < 400; x += 5) { const p = hit(x, y); if (p) p.pts.push({ x, y, c: null }); }
+    parts.forEach((p) => { p.left = p.pts.length; });
+    const scaled = (w, hh) => { const c = document.createElement("canvas"); c.width = w; c.height = hh; const g = c.getContext("2d"); g.scale(w / 400, hh / 300); return [c, g]; };
+    return {
+      hit,
+      /* The part as a flat sheet of one colour, with everything in front of it cut out. */
+      sheet(part, hex, w, hh) {
+        const [c, g] = scaled(w, hh); g.fillStyle = hex; part.shapes.forEach((s) => g.fill(s));
+        g.globalCompositeOperation = "destination-out"; parts.slice(parts.indexOf(part) + 1).forEach((p) => p.shapes.forEach((s) => g.fill(s)));
+        return c;
+      },
+      lines(g, w, hh) {
+        g.setTransform(w / 400, 0, 0, hh / 300, 0, 0); g.clearRect(0, 0, 400, 300);
+        g.lineWidth = 4; g.lineJoin = g.lineCap = "round"; g.strokeStyle = g.fillStyle = INK;
+        parts.slice(1).forEach((p) => p.shapes.forEach((s) => { g.globalCompositeOperation = "destination-out"; g.fill(s); g.globalCompositeOperation = "source-over"; g.stroke(s); }));
+        sk.ink.forEach((d) => g.fill(new Path2D(d))); (sk.line || []).forEach((d) => g.stroke(new Path2D(d)));
+      },
+      /* Note what a stroke from a to b covered. Returns the part's main colour when that stroke finishes it. */
+      cover(part, a, b, rad, color) {
+        const dx = b[0] - a[0], dy = b[1] - a[1], len = dx * dx + dy * dy;
+        part.pts.forEach((q) => {
+          const t = len ? Math.max(0, Math.min(1, ((q.x - a[0]) * dx + (q.y - a[1]) * dy) / len)) : 0, ex = q.x - a[0] - t * dx, ey = q.y - a[1] - t * dy;
+          if (ex * ex + ey * ey <= rad * rad) { if (!q.c) part.left--; q.c = color; }
+        });
+        if (part.full || part.left > Math.max(part.pts.length * 0.15, Math.min(12, part.pts.length * 0.4))) return null; // small parts are fiddly, so they need less
+        part.full = true;
+        const tally = new Map(); part.pts.forEach((q) => { const c = q.c || color; tally.set(c, (tally.get(c) || 0) + 1); });
+        return [...tally].sort((m, n) => n[1] - m[1])[0][0];
+      },
+    };
+  }
+
   /* ---------- finger painting: a big white canvas. He drags a finger (or the mouse) to paint, or just taps for a dot.
-     Big paint pots change the colour, and he presses the green tick when he decides it is finished. No timer ends it. ---------- */
-  function fingerCanvas(parent) {
+     Big paint pots change the colour, and he presses the green tick when he decides it is finished. No timer ends it.
+     With a sketch, the same canvas becomes a picture to colour. ---------- */
+  function fingerCanvas(parent, sketch) {
     return new Promise((resolve) => {
-      const me = cur, wrap = h("div", "fp"), pots = h("div", "fppots"), cv = h("canvas", "fpcanvas"), done = h("button", "round next fpdone", ICON.tick);
-      cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Painting canvas"); done.setAttribute("aria-label", "All done");
-      let col = COLORS[0], used = new Set(), marks = 0, ctx = null, last = null, down = false, finished = false;
+      const me = cur, wrap = h("div", "fp"), pots = h("div", "fppots"), board = h("div", "fpboard"), cv = h("canvas", "fpcanvas"), done = h("button", "round next fpdone", ICON.tick);
+      cv.setAttribute("role", "img"); cv.setAttribute("aria-label", sketch ? sketch.title + " to colour" : "Painting canvas"); done.setAttribute("aria-label", "All done");
+      let col = COLORS[0], used = new Set(), marks = 0, ctx = null, last = null, down = false, finished = false, part = null, ink = null, inkCol = null, sheet = null;
+      const art = sketch ? sketchPainter(sketch) : null, top = sketch ? h("canvas", "fplines") : null;
       const potBtns = COLORS.map((c) => {
         const b = h("button", "fppot", potSVG(c.hex)); b.setAttribute("aria-label", c.n);
         b.onclick = () => { col = c; potBtns.forEach((x) => x.classList.toggle("on", x === b)); sfx.tick(); say(c.n, { rate: 0.8 }).catch(() => {}); };
         return b;
       });
       potBtns[0].classList.add("on");
-      pots.append(...potBtns); wrap.append(pots, cv, done); parent.append(wrap);
+      pots.append(...potBtns); board.append(cv); if (top) board.append(top); wrap.append(pots, board, done); parent.append(wrap);
       /* Size the canvas to its box (sharp on retina). On a rotate, the painting so far is kept and stretched to the new box. */
       const size = () => {
         if (finished || me !== cur) return;
@@ -484,34 +526,46 @@
         let old = null;
         if (ctx) { old = document.createElement("canvas"); old.width = cv.width; old.height = cv.height; const oc = old.getContext("2d"); if (oc) oc.drawImage(cv, 0, 0); else old = null; }
         cv.width = w; cv.height = hh; ctx = cv.getContext("2d"); if (!ctx) return;
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, hh);
+        up(); // a stroke in progress belongs to the old size
+        if (art) { top.width = w; top.height = hh; art.lines(top.getContext("2d"), w, hh); } // the paint layer stays see-through, so gaps can fill underneath
+        else { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, hh); }
         if (old) ctx.drawImage(old, 0, 0, w, hh);
       };
+      const up = () => { down = false; last = null; };
       size(); requestAnimationFrame(size); window.addEventListener("resize", size);
       const pt = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX || 0) - r.left) * cv.width / (r.width || 1), ((e.clientY || 0) - r.top) * cv.height / (r.height || 1)]; };
-      const brush = () => Math.max(8, cv.width * 0.045);
-      const dot = (p) => { if (!ctx) return; ctx.fillStyle = col.hex; ctx.beginPath(); ctx.arc(p[0], p[1], brush() / 2, 0, Math.PI * 2); ctx.fill(); };
+      const brush = () => Math.max(8, cv.width * (art ? 0.08 : 0.045)); // a fatter brush for colouring, so the sky is not hard work
+      const dot = (p) => { if (!ctx) return; ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(p[0], p[1], brush() / 2, 0, Math.PI * 2); ctx.fill(); };
       const line = (a, b) => {
         if (!ctx) return;
-        ctx.strokeStyle = col.hex; ctx.lineWidth = brush(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.strokeStyle = ink; ctx.lineWidth = brush(); ctx.lineCap = "round"; ctx.lineJoin = "round";
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      };
+      const units = (p) => [p[0] * 400 / cv.width, p[1] * 300 / cv.height];
+      const covered = (a, b) => {
+        if (!part) return;
+        const main = art.cover(part, units(a), units(b), brush() / 2 * 400 / cv.width, inkCol); if (!main) return;
+        ctx.globalCompositeOperation = "destination-over"; ctx.drawImage(sheet, 0, 0); ctx.globalCompositeOperation = "source-over";
+        cv.dataset.full = (cv.dataset.full ? cv.dataset.full + "," : "") + part.n;
+        sfx.chime(); say(main.n + " " + part.n + "!", { rate: 0.75 }).catch(() => {});
       };
       cv.addEventListener("pointerdown", (e) => {
         if (finished || down) return; e.preventDefault(); down = true;
         try { cv.setPointerCapture(e.pointerId); } catch (er) { /* not supported */ }
         if (!ctx) size();
-        last = pt(e); dot(last); marks++; used.delete(col); used.add(col); cv.dataset.marks = marks; sfx.splat();
+        last = pt(e); ink = col.hex; inkCol = col;
+        if (art && ctx) { part = art.hit(...units(last)); if (!part) { up(); return; } sheet = art.sheet(part, col.hex, cv.width, cv.height); ink = ctx.createPattern(sheet, "no-repeat"); }
+        dot(last); covered(last, last); marks++; used.delete(col); used.add(col); cv.dataset.marks = marks; sfx.splat();
       });
       cv.addEventListener("pointermove", (e) => {
         if (!down || finished) return; e.preventDefault();
-        const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; (evs.length ? evs : [e]).forEach((ev) => { const p = pt(ev); line(last, p); last = p; });
+        const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; (evs.length ? evs : [e]).forEach((ev) => { const p = pt(ev); line(last, p); covered(last, p); last = p; });
       });
-      const up = () => { down = false; last = null; };
       ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => cv.addEventListener(ev, up));
       cv.addEventListener("contextmenu", (e) => e.preventDefault());
       /* A gentle invitation if the canvas is still empty, twice at most. Never a push to finish. */
       let nudges = 0;
-      every(() => { if (me !== cur || finished || marks || nudges >= 2) return; nudges++; cv.classList.remove("nudge"); void cv.offsetWidth; cv.classList.add("nudge"); say("Paint with your finger!", { rate: 0.8 }).catch(() => {}); }, 20000);
+      every(() => { if (me !== cur || finished || marks || nudges >= 2) return; nudges++; board.classList.remove("nudge"); void board.offsetWidth; board.classList.add("nudge"); say("Paint with your finger!", { rate: 0.8 }).catch(() => {}); }, 20000);
       done.onclick = () => {
         if (finished || me !== cur) return;
         finished = true; window.removeEventListener("resize", size); sfx.tick(); done.classList.add("win");
@@ -532,14 +586,31 @@
     paintNext(cols[2]); paintNext(cols[1]); await sleep(300);
     await rewardPaint(cols[0]);
   }
-  /* Finger painting straight from the home screen, any time, outside the lesson plan. */
-  function freePaint() {
+  /* Painting straight from the home screen, any time, outside the lesson plan. First he picks a picture: a sketch to colour, or the blank page.
+     Three big pictures at a time; the arrow brings the next three and comes round again. */
+  const SK = window.SKETCH_API;
+  const BLANK = { title: "White page", svg: '<svg viewBox="0 0 400 300" aria-hidden="true"><path d="M70 190C110 60 170 60 190 150S270 250 330 110" fill="none" stroke="#E23D3D" stroke-width="34" stroke-linecap="round"/></svg>' };
+  const PICKS = [...SK.SKETCHES.slice(0, 2), null, ...SK.SKETCHES.slice(2)];
+  function pickPainting() {
+    cur++; thumb.hidden = true; homeBtn.hidden = false; skipBtn.hidden = true;
+    let at = 0;
+    const n = h("div", "scene"), row = h("div", "choices fpick"), more = h("button", "round next", ICON.arrow); more.setAttribute("aria-label", "More pictures");
+    const deal = () => row.replaceChildren(...PICKS.slice(at, at + 3).map((sk) => {
+      const b = h("button", "card", sk ? SK.sketchSVG(sk) : BLANK.svg); b.setAttribute("aria-label", (sk || BLANK).title);
+      b.onclick = () => { sfx.tick(); freePaint(sk); };
+      return b;
+    }));
+    more.onclick = () => { at = at + 3 < PICKS.length ? at + 3 : 0; sfx.tick(); deal(); };
+    deal(); n.append(row, more); show(n);
+    say("Pick a picture!", { rate: 0.8 }).catch(() => {});
+  }
+  function freePaint(sketch) {
     cur++; const me = cur; thumb.hidden = true; homeBtn.hidden = false; skipBtn.hidden = true;
     const n = h("div", "scene fpscene"); show(n);
-    say("Paint with your finger!", { rate: 0.8 }).catch(() => {});
-    fingerCanvas(n).then(async (r) => {
+    say(sketch ? sketch.title + "! Paint with your finger!" : "Paint with your finger!", { rate: 0.8 }).catch(() => {});
+    fingerCanvas(n, sketch).then(async (r) => {
       if (me !== cur) return;
-      track("finger", true); sfx.chime(); confetti();
+      track(sketch ? "sketch" : "finger", true); sfx.chime(); confetti();
       try { await say(r.marks ? "What a lovely painting!" : "All done!", { rate: 0.8 }); await sleep(600); } catch (e) { return; }
       if (me === cur) goHome();
     });
@@ -1115,7 +1186,7 @@
     $(".guide", n).onclick = () => { audio(); say("Hello!", { rate: 0.75 }).catch(() => {}); };
     $(".play", n).onclick = () => { audio(); if (hasTTS) try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) { /* ignore */ } runSession(); };
     $(".row .round", n).onclick = gallery;
-    $(".fpbtn", n).onclick = () => { audio(); freePaint(); };
+    $(".fpbtn", n).onclick = () => { audio(); pickPainting(); };
     holdButton($(".dot", n), 1500, () => { if (window.OFS && window.OFS.openParent) window.OFS.openParent(); });
     show(n);
   }

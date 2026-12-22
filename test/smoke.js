@@ -154,6 +154,8 @@ async function playSession(dom, label, skipOnce) {
   // finger painting from the home screen: paint, press the tick, and it goes home by itself
   const fp0 = prog.stats.finger.r;
   d.querySelector(".fpbtn").click(); await wait(30);
+  if (d.querySelectorAll(".fpick .card").length !== 3) fail("picture picker should show three pictures");
+  d.querySelector('.fpick .card[aria-label="White page"]').click(); await wait(30);
   if (!d.querySelector(".fpcanvas") || d.querySelectorAll(".fppot").length < 5) fail("finger painting screen missing canvas or pots");
   d.querySelectorAll(".fppot")[1].click();
   if (!d.querySelectorAll(".fppot")[1].classList.contains("on")) fail("tapping a pot should pick it");
@@ -162,6 +164,20 @@ async function playSession(dom, label, skipOnce) {
   if (!d.querySelector(".home")) fail("finger painting should go home after the tick");
   if (prog.stats.finger.r !== fp0 + 1) fail("home finger painting not tracked");
   if (prog.lessons.length !== TOTAL) fail("home finger painting must not move the plan");
+
+  // colouring a sketch: every sketch can be reached with the arrow, opens, takes paint and finishes on the tick
+  const SK = w.SKETCH_API.SKETCHES;
+  for (const sk of SK) {
+    if (!sk.parts.length || sk.parts.some((p) => !p.n || !p.d.length)) fail("sketch " + sk.id + " has a part with no name or shape");
+    d.querySelector(".fpbtn").click(); await wait(10);
+    const card = () => d.querySelector('.fpick .card[aria-label="' + sk.title + '"]');
+    for (let i = 0; i < 5 && !card(); i++) d.querySelector(".scene .round.next").click();
+    if (!card()) fail("sketch " + sk.id + " cannot be reached"); card().click(); await wait(10);
+    if (!d.querySelector(".fplines")) fail("sketch " + sk.id + " has no line layer");
+    paintStroke(w, d.querySelector(".fpcanvas")); d.querySelector(".fpdone").click(); await wait(150);
+    if (!d.querySelector(".home")) fail("colouring " + sk.id + " should go home after the tick");
+  }
+  if (prog.stats.sketch.r !== SK.length) fail("colouring not tracked");
 
   // grown-ups area
   d.querySelector(".dot").dispatchEvent(new w.Event("pointerdown")); await wait(80);
