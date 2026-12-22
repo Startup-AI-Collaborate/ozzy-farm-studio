@@ -380,3 +380,24 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
   .fppot.on { transform: scale(1.22) translateY(.8vmin); }
   .fpboard { width: min(94vw, calc((100vh - 40vmin) * 4 / 3)); }
 }
+
+/* build a word: picture, three boxes, three letters */
+.spell { gap: 3.4vmin; }
+.spellpic { --c: min(30vmin, 230px); width: var(--c); height: var(--c); display: grid; place-items: center; background: #fff; border: .8vmin solid var(--ink); border-radius: 18%; overflow: hidden; box-shadow: 0 1vmin 0 var(--shadow); }
+.spellpic img { width: 100%; height: 100%; object-fit: cover; }
+.spellpic.win { animation: win .7s ease-out; }
+.lboxes, .ltray { --l: min(21vmin, 160px); display: flex; gap: min(3vmin, 24px); }
+.ltray { gap: min(6vmin, 48px); margin-top: 1.5vmin; }
+.lbox, .ltile { width: var(--l); height: var(--l); display: grid; place-items: center; border-radius: 22%; font-size: calc(var(--l) * .66); font-weight: 600; line-height: 1; }
+.lbox { background: rgba(255,255,255,.6); border: .7vmin dashed rgba(42,45,74,.4); }
+.lbox i { font-style: normal; color: rgba(42,45,74,.24); }
+.lbox.next { background: #fff; border-color: var(--ink); }
+.lbox.on { background: #fff; border: .7vmin solid var(--ink); animation: pop .4s ease-out; }
+.lbox.hint, .ltile.hint { animation: glow 1.6s ease-in-out infinite; }
+.lbox.say { background: var(--hay); transform: translateY(-1.4vmin); }
+.lboxes.all { gap: 0; } .lboxes.all .lbox { background: var(--hay); }
+.lbox { transition: transform .2s, background .2s; } .lboxes { transition: gap .4s; }
+.ltile { background: var(--hay); border: .8vmin solid var(--ink); box-shadow: 0 1vmin 0 var(--shadow); touch-action: none; transition: transform .35s cubic-bezier(.4,0,.2,1); }
+.ltile.drag { transition: none; z-index: 6; position: relative; box-shadow: 0 2.4vmin 2vmin var(--shadow); }
+.ltile.placed { visibility: hidden; }
+.ltile.wobble { animation: wobble .5s ease-in-out; }
