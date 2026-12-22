@@ -7,7 +7,7 @@
   const TOTAL = C.LESSONS.length, PER_MONTH = TOTAL / C.MONTHS.length;
 
   const SKILLS = [
-    ["colour", "Colours", true], ["sound", "Animal sounds", true], ["words", "Word pictures", true], ["feelings", "Feelings", true],
+    ["colour", "Colours", true], ["sound", "Animal sounds", true], ["words", "Word pictures", true], ["spell", "Building words", false], ["feelings", "Feelings", true],
     ["count", "Counting objects", false], ["climb", "Counting rope", false], ["turns", "Taking turns", false],
     ["request", "Asking for things", false], ["ask2", "Two-word requests", false], ["story", "Story time", false], ["phrases", "Short phrases", false], ["splash", "Splash painting", false], ["finger", "Finger painting", false], ["sketch", "Colouring pictures", false],
     ["recall", "Remembering earlier paintings", true], ["yesno", "Yes and no", true], ["odd", "Spot the odd one", true], ["crows", "Number stories", true], ["feelstory", "Feelings in stories", true], ["firstthen", "First, then", false], ["greet", "Hi, thank you, bye bye", false],
@@ -163,8 +163,8 @@
   const GUIDE = {
     pillars: [
       ["Play first", "Every session is a painting. Whatever he does adds colour to a farm scene that he keeps in his own gallery."],
-      ["No wrong answers", "He only taps. A wrong tap gives a gentle wobble, never a buzzer. After a pause, the right answer glows, so he always finishes with a win."],
-      ["The same shape every day", "Pip says hello, then two games, three short phrases and the painting. Knowing what comes next helps him settle."],
+      ["No wrong answers", "He taps, or drags when he paints or builds a word. A wrong tap gives a gentle wobble, never a buzzer. After a pause, the right answer glows, so he always finishes with a win."],
+      ["The same shape every day", "Pip says hello, then two games, three short phrases and the painting. Twice a week there is also one short word to build. Knowing what comes next helps him settle."],
       ["Understanding before speaking", "Most games ask him to listen and point. Words come when he is ready, and the microphone is always optional. Any sound counts."],
       ["Small steps, at his pace", "Colours grow from 3 to 7, counting from 3 to 5. The app quietly adds or removes one choice depending on how he is doing, and logs it."],
       ["People, not just a screen", "Every lesson ends with a short together moment for a grown-up or cousin: pointing, passing the brush, waiting for a turn."],
@@ -173,16 +173,17 @@
       ["Hello from Pip", "The same friendly greeting every day, so he knows what is coming."],
       ["First game", "A listening or matching game for the day’s theme: colours, animals, numbers, feelings or a story."],
       ["Second game", "A second, different game. Every finished round adds a piece to his painting."],
+      ["Build a word, twice a week", "On Farm Sounds and Words and Adventure Day he drags or taps three letters into boxes, hears each letter’s sound, and hears them join into a word such as hen."],
       ["Three short phrases", "Pip says a short phrase and he can listen, tap or say it. The microphone is optional."],
       ["The painting", "The picture is finished and goes into his gallery. Eight scenes rotate, so each painting looks different."],
       ["Together moment", "One small thing to do with a grown-up or cousin, such as pointing, taking a turn or waving hello."],
     ],
     themes: {
       colour: ["Early word understanding", "Grows from 3 colour pots to 7."],
-      sounds: ["Listening and word understanding", "Adds yes or no questions, and spotting what is in the wrong place."],
+      sounds: ["Listening, word understanding and letter sounds", "Adds yes or no questions, and spotting what is in the wrong place. The word boxes slowly start empty."],
       numbers: ["Counting and number sense", "Adds crow stories, such as three crows sit and one flies away."],
       feelings: ["Feelings and taking turns", "Adds feelings in tiny stories, and hi, thank you and bye bye."],
-      adventure: ["Stories and sequences", "Adds the “first, then” picture routine and spot the odd one."],
+      adventure: ["Stories, sequences and letter sounds", "Adds the “first, then” picture routine and spot the odd one."],
       free: ["Choice and asking for things", "Moves from tapping “more” to asking with two words."],
     },
   };

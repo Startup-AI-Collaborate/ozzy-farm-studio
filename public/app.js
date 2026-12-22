@@ -122,9 +122,33 @@
     },
   };
 
+  /* ---------- letter sounds: "h" as in hen, never "aitch" ----------
+     Played from public/sounds/letter-<letter>.*, because a device's voice tends to say the letter's name. The clips there now are a computer
+     voice standing in until someone records them; a recording with the same name replaces it. The spellings below are only a fallback. */
+  const LETTER_SAY = { a: "ah", b: "buh", c: "kuh", d: "duh", e: "eh", g: "guh", h: "huh", i: "ih", n: "nuh", o: "aw", p: "puh", s: "suh", t: "tuh", u: "uh" };
+  const letterBuf = {};
+  let letterSrc = null;
+  function stopLetter() { if (letterSrc) { const s = letterSrc; letterSrc = null; try { s.stop(); } catch (e) { /* already over */ } } }
+  function loadLetter(l) {
+    const a = audio(), f = assetFile("sounds", "letter-" + l);
+    if (!a || !f) return Promise.resolve(null);
+    return letterBuf[l] || (letterBuf[l] = fetch(f).then((r) => r.arrayBuffer()).then((b) => a.decodeAudioData(b)).catch(() => { delete letterBuf[l]; return null; }));
+  }
+  async function letterSound(l) {
+    const me = cur, buf = await loadLetter(l);
+    if (me !== cur) throw new Cancel();
+    if (!buf) return say(LETTER_SAY[l] || l, { rate: 0.7 });
+    stopSpeech();
+    await new Promise((res) => {
+      const s = ac.createBufferSource(); letterSrc = s; s.buffer = buf; s.connect(ac.destination);
+      s.onended = res; setTimeout(res, buf.duration * 1000 + 400); s.start();
+    });
+    if (me !== cur) throw new Cancel();
+  }
+
   /* ---------- speech (the app's voice) ---------- */
   const hasTTS = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-  const stopSpeech = () => { if (hasTTS) try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } };
+  const stopSpeech = () => { stopLetter(); if (hasTTS) try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } };
   /* Ozzy's teachers have women's voices, so the app prefers a pleasant, clear female voice.
      Browsers don't report gender, so we go by well-known voice names, then by quality. */
   const FEMALE = /\b(female|woman|veena|neerja|heera|lekha|kalpana|samantha|karen|moira|tessa|serena|fiona|kate|susan|zira|hazel|jenny|aria|natasha|libby|sonia|catherine|victoria|allison|ava|nicky|joanna|salli|ivy|kendra|kimberly|emma|amy|olivia|clara|michelle|sara|eva|jane|linda)\b/i;
@@ -642,7 +666,7 @@
     }
   }
 
-  const WORDS = { dog: "🐕", cat: "🐈", hen: "🐔", egg: "🥚", milk: "🥛", apple: "🍎", ball: "⚽", shell: "🐚", wave: "🌊", crab: "🦀", fish: "🐟", boat: "⛵", sun: "☀️", banana: "🍌", bread: "🍞", water: "💧", cow: "🐄", tree: "🌳", duck: "🦆", flower: "🌸" };
+  const WORDS = { dog: "🐕", cat: "🐈", hen: "🐔", egg: "🥚", milk: "🥛", apple: "🍎", ball: "⚽", shell: "🐚", wave: "🌊", crab: "🦀", fish: "🐟", boat: "⛵", sun: "☀️", pig: "🐖", bus: "🚌", banana: "🍌", bread: "🍞", water: "💧", cow: "🐄", tree: "🌳", duck: "🦆", flower: "🌸" };
   const THEMES = [["dog", "cat", "hen", "egg", "cow", "tree"], ["shell", "wave", "crab", "fish", "boat", "sun"], ["apple", "banana", "milk", "bread", "egg", "water"]];
 
   async function actWords() {
@@ -1067,7 +1091,88 @@
     }
   }
 
-  const ACT = { colour: actColour, splash: actSplash, sound: actSound, words: actWords, count: actCount, climb: actClimb, feelings: actFeelings, turns: actTurns, request: actRequest, story: actStory,
+  /* Build a word: a picture, three boxes and its three letters. He drags a letter up (or just taps it), it drops into its box and says its
+     sound, and when all three are in, the sounds join into the word. No wrong answers: a letter in the wrong box says its sound and floats
+     back while its own box glows. Boxes start with the letters showing faintly; every four words he has built, one more box starts empty. */
+  const SPELL_EMPTY = [[], [0], [0, 2], [0, 1, 2]];
+  const spellLevel = () => Math.min(3, Math.floor(((prog.stats.spell || {}).r || 0) / 4));
+  const SPELL_CHEER = { pig: "Oink oink!", bus: "Beep beep!" };
+  async function actSpell() {
+    const { word, line } = C.spellFor(session.lesson), letters = word.split(""), empty = SPELL_EMPTY[spellLevel()];
+    letters.forEach(loadLetter);
+    const n = h("div", "scene spell"), art = h("button", "spellpic", pic(word, WORDS[word])), row = h("div", "lboxes"), tray = h("div", "ltray");
+    art.setAttribute("aria-label", word);
+    const boxes = letters.map((l, i) => { const b = h("div", "lbox", empty.includes(i) ? "" : "<i>" + l + "</i>"); row.append(b); return b; });
+    let order = shuffle([0, 1, 2]); if (order.join() === "0,1,2") order = [1, 2, 0]; // never already in order
+    const tiles = []; order.forEach((i) => { const t = h("button", "ltile", letters[i]); t.setAttribute("aria-label", "Letter " + letters[i]); tiles[i] = t; tray.append(t); });
+    n.append(art, row, tray); show(n);
+    const placed = [false, false, false], nextBox = () => placed.indexOf(false);
+    let wrong = 0, hinted = false;
+    const mark = () => boxes.forEach((b, i) => b.classList.toggle("next", i === nextBox()));
+    const hint = (i) => { hinted = true; tiles[i].classList.add("hint"); boxes[i].classList.add("hint"); };
+    const prompt = () => say("Let’s make " + word + "!", { rate: 0.7 });
+    art.onclick = () => { say(word, { rate: 0.7 }).catch(() => {}); };
+    mark();
+    await new Promise((res, rej) => {
+      const me = cur;
+      const place = (i) => {
+        const t = tiles[i], b = boxes[i]; placed[i] = true;
+        t.classList.remove("hint", "drag"); t.classList.add("placed"); t.disabled = true;
+        b.classList.remove("hint"); b.classList.add("on"); b.textContent = letters[i]; mark();
+        const heard = letterSound(letters[i]);
+        if (nextBox() < 0) { clearTimers(); heard.then(res, rej); } else heard.catch(() => {});
+      };
+      const miss = (i) => {
+        wrong++; const t = tiles[i]; t.classList.remove("wobble"); void t.offsetWidth; t.classList.add("wobble");
+        letterSound(letters[i]).catch(() => {});
+      };
+      /* A tap sends the letter home if its box shows it, or if it is the next one. */
+      const tap = (i) => {
+        if (placed[i]) return;
+        if (!empty.includes(i) || i === nextBox()) return place(i);
+        miss(i); if (wrong >= 2) hint(nextBox());
+      };
+      /* A drop anywhere near the boxes counts as the closest open box: small hands do not need to be exact. */
+      const drop = (i) => {
+        const r = tiles[i].getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const top = row.getBoundingClientRect(), mid = (top.bottom + tray.getBoundingClientRect().top) / 2;
+        const back = () => { tiles[i].classList.remove("drag"); tiles[i].style.transform = ""; };
+        if (y > mid + r.height * 0.15 || y < top.top - r.height) return back();
+        const gap = (k) => { const q = boxes[k].getBoundingClientRect(); return Math.abs(q.left + q.width / 2 - x); };
+        const k = [0, 1, 2].filter((j) => !placed[j]).sort((a, b) => gap(a) - gap(b))[0];
+        if (k === i) return place(i);
+        back(); miss(i); hint(i);
+      };
+      tiles.forEach((t, i) => {
+        let from = null, dragged = false;
+        t.onpointerdown = (e) => { if (placed[i]) return; dragged = false; from = [e.clientX, e.clientY]; try { t.setPointerCapture(e.pointerId); } catch (er) { /* synthetic event */ } };
+        t.onpointermove = (e) => {
+          if (!from) return;
+          const dx = e.clientX - from[0], dy = e.clientY - from[1];
+          if (!dragged && Math.hypot(dx, dy) < 10) return;
+          dragged = true; t.classList.add("drag"); t.style.transform = "translate(" + dx + "px," + dy + "px) scale(1.08)";
+        };
+        t.onpointerup = () => { if (!from) return; from = null; if (dragged) drop(i); };
+        t.onpointercancel = () => { from = null; t.classList.remove("drag"); t.style.transform = ""; };
+        t.onclick = () => { if (dragged) { dragged = false; return; } tap(i); };
+      });
+      (async () => { if (line) await say(line, { rate: 0.75 }); await prompt(); })().catch(() => {});
+      let idle = 0;
+      every(() => { if (me !== cur || nextBox() < 0) return; idle++; prompt().catch(() => {}); if (idle >= 2) hint(nextBox()); }, 9000);
+    });
+    track("spell", wrong === 0 && !hinted);
+    await sleep(500);
+    for (let i = 0; i < 3; i++) { boxes[i].classList.add("say"); await letterSound(letters[i]); await sleep(120); boxes[i].classList.remove("say"); }
+    row.classList.add("all"); art.classList.add("win"); sfx.chime(); confetti();
+    await say(word + "!", { rate: 0.7 });
+    if (ANIMALS[word]) await animalSound(word); else if (SPELL_CHEER[word]) await say(SPELL_CHEER[word], { rate: 0.85 });
+    /* The ten parts of the painting belong to the other steps, so the word he built joins it as a sticker instead. */
+    remember({ w: word, k: ANIMALS[word] || word === "pig" ? "animal" : "thing", e: WORDS[word], q: word, first: true, extra: true });
+    if (!session.extras.some((x) => x.e === WORDS[word])) { session.extras[session.extras.length - 1] = { e: WORDS[word] }; refreshThumb(); }
+    tray.remove(); await respond(n, { word });
+  }
+
+  const ACT = { spell: actSpell, colour: actColour, splash: actSplash, sound: actSound, words: actWords, count: actCount, climb: actClimb, feelings: actFeelings, turns: actTurns, request: actRequest, story: actStory,
     yesno: actYesNo, crows: actCrows, firstthen: actFirstThen, greet: actGreet, request2: actAsk2, feelstory: actFeelStory, odd: actOdd, finger: actFinger };
   const FAVS = ["colour", "sound", "words", "count", "climb", "feelings", "turns"];
   /* A favourite is the activity he has practised most (a little randomness breaks ties), never one already in today's lesson. */

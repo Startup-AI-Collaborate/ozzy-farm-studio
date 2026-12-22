@@ -8,7 +8,7 @@
       contains: "Finds and names colours, then splashes paint across a big canvas.",
       why: "Naming and matching colours builds early word understanding and gives easy, joyful wins." },
     { id: "sounds", name: "Farm Sounds and Words", icon: "🐄",
-      contains: "Matches farm animals to their sounds and finds named pictures.",
+      contains: "Matches farm animals to their sounds, finds named pictures and builds one short word from its letter sounds.",
       why: "Listening and matching build understanding of words before speaking." },
     { id: "numbers", name: "Number Stories", icon: "🧺",
       contains: "Counts pebbles, eggs and shells one by one, and climbs a counting rope.",
@@ -17,7 +17,7 @@
       contains: "Matches simple faces to feelings, then takes turns painting with Pip.",
       why: "Naming feelings and taking turns are the first building blocks of playing with others." },
     { id: "adventure", name: "Adventure Day", icon: "🏖️",
-      contains: "A short story journey with Pip, with pictures to find along the way.",
+      contains: "A short story journey with Pip, with pictures to find along the way and one short word from the story to build.",
       why: "Stories link words into sequences and give words a place to be used." },
     { id: "free", name: "Free Painting", icon: "🖌️",
       contains: "Asks for paint and help by tapping, finger-paints freely on a big canvas and replays a favourite.",
@@ -90,8 +90,21 @@
     yesno: "answers yes or no questions about pictures", crows: "solves picture story-maths, like 3 crows sit and 1 flies away",
     firstthen: "follows a “first, then” picture routine", greet: "practises hi, thank you and bye bye", feelstory: "works out how Pip feels in little stories",
     odd: "spots the picture that is in the wrong place, like a cow in the kitchen",
+    spell: "builds one short word from its letter sounds",
     finger: "finger-paints freely on a big canvas, choosing his own colours", fav: "replays a favourite",
   };
+  /* Word building: one three-letter word a lesson, one entry per week (the list repeats after week 8). On Adventure Day the word
+     belongs to that week's story, so keep these in step with STORIES in app.js, which picks story number (week mod 4).
+     Every word has three different letters, and each letter makes its everyday sound. */
+  const SPELL_DAYS = {
+    sounds: [["hen"], ["dog"], ["cat"], ["pig"], ["hen"], ["cat"], ["dog"], ["pig"]],
+    adventure: [["hen", "Pip saw a hen on the farm."], ["dog", "Pip is a dog."], ["sun", "Pip painted the sun."], ["sun", "The sun is out at the beach."],
+      ["pig", "Pip saw a pig on the farm."], ["bus", "Pip goes home on the bus."], ["sun", "Pip painted the sun."], ["bus", "Pip goes home on the bus."]],
+  };
+  function spellFor(lesson) {
+    const list = SPELL_DAYS[lesson.theme] || SPELL_DAYS.sounds, [word, line] = list[(lesson.week - 1) % list.length];
+    return { word, line: line || "" };
+  }
   function actsFor(lesson) {
     const w = lesson.week, m2 = w >= 5, odd = w % 2 === 1;
     let a;
@@ -105,6 +118,8 @@
     }
     /* Show-off weeks: replay his favourites, and the painting screen points him to his gallery. */
     if (lesson.showoff) a = lesson.theme === "free" ? ["fav", "fav"] : [a[0], "fav"];
+    /* The two days that are about words also end with one short word to build. */
+    if (SPELL_DAYS[lesson.theme]) a = a.concat("spell");
     return a;
   }
 
@@ -129,6 +144,7 @@
     greet: { name: "Hi, thank you, bye bye", does: "He practises greetings by tapping or waving, with optional voice.", learns: "First social phrases", why: "Greetings are the easiest way into being with other people.", signs: "Waves or says hi; tries it on someone real." },
     feelstory: { name: "Feelings in stories", does: "Pip is in a tiny story, such as losing a ball or getting a treat, and he picks how Pip feels.", learns: "Why feelings happen", why: "Seeing that things cause feelings helps him understand people around him.", signs: "Picks a fitting face; reacts to Pip." },
     odd: { name: "Spot the odd one", does: "He looks at a familiar place, such as a kitchen or a beach, and taps what is in the wrong place, like a cow in the kitchen.", learns: "Noticing and understanding where things belong", why: "He has to look carefully and think about where things go, and it adds new words.", signs: "Finds it without the glow; laughs at the silly one." },
+    spell: { name: "Build a word", does: "He sees a picture, such as a hen, with three boxes under it. He drags or taps the letters h, e and n into the boxes, hears the sound of each one, then hears them join into “hen”. At first the letters show faintly in the boxes. With practice, some boxes start empty, then all of them.", learns: "Letter sounds, and how sounds join to make a word", why: "He hears the parts of a word he already knows, and sees which letter makes each sound. He does not have to read or say anything.", signs: "Copies a letter sound; looks for the next letter; says the word at the end." },
     fav: { name: "Favourite replay", does: "He replays one of the games he likes best.", learns: "Confidence from doing something well", why: "Going back to a game he can do is relaxing, and it shows how far he has come.", signs: "Plays happily and picks the same ones again." },
   };
   const describe = (acts) => (acts.length === 2 && acts[0] === "fav" && acts[1] === "fav" ? "He replays two of his favourites, then looks at his gallery." : "He " + acts.map((a) => ACT_DESC[a]).join(", then ") + ".");
@@ -149,7 +165,7 @@
       why: t.why, focus: w.focus, together: w.together, cfg: w.cfg, showoff: false, acts: ["finger", "fav"] };
   }
 
-  const API = { ACT_GUIDE, THEMES, WEEKS, MONTHS, LESSONS, PER_WEEK, LIVE_MONTHS, ALL_WEEKS, ALL_MONTHS, actsFor, freeLesson,
+  const API = { ACT_GUIDE, THEMES, WEEKS, MONTHS, LESSONS, PER_WEEK, LIVE_MONTHS, ALL_WEEKS, ALL_MONTHS, actsFor, spellFor, freeLesson,
     themeById: (id) => THEMES.find((t) => t.id === id),
     monthOfWeek: (wk) => ALL_WEEKS[wk - 1].month };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.CURRICULUM = API;

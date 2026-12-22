@@ -1,6 +1,7 @@
 "use strict";
 // Plays the whole live plan (Months 1-2, 48 lessons, one simulated day each) in a simulated browser, then exercises the grown-ups area.
 const { JSDOM, VirtualConsole } = require("jsdom");
+const fs = require("fs"), path = require("path");
 const server = require("../server");
 const C = require("../public/curriculum");
 
@@ -34,7 +35,7 @@ async function playSession(dom, label, skipOnce) {
     // finger painting: paint one stroke (down, move, up), then press the green tick
     const fp = d.querySelector(".fpcanvas:not([data-marks])");
     if (fp) { paintStroke(window, fp); continue; }
-    const el = d.querySelector(".card[data-correct]") || d.querySelector(".odditem[data-odd]:not(.found)") || d.querySelector(".card[data-any]") || d.querySelector(".respond .next") ||
+    const el = d.querySelector(".ltile.hint") || d.querySelector(".ltile:not(.placed)") || d.querySelector(".card[data-correct]") || d.querySelector(".odditem[data-odd]:not(.found)") || d.querySelector(".card[data-any]") || d.querySelector(".respond .next") ||
       d.querySelector(".item:not([data-got])") || d.querySelector(".round.up") || d.querySelector(".splashpad") || d.querySelector(".turnpad.mine") || d.querySelector(".fpdone") || d.querySelector(".ftbox:not(.locked):not(.done)") || d.querySelector(".greetbtn");
     if (el) el.click();
   }
@@ -50,6 +51,14 @@ async function playSession(dom, label, skipOnce) {
   C.LESSONS.filter((l) => l.theme === "free" && !l.showoff).forEach((l) => { if (!C.actsFor(l).includes("finger")) fail("free painting lesson " + l.n + " should finger-paint"); });
   C.LESSONS.filter((l) => l.theme === "colour" && !l.showoff).forEach((l) => { if (!C.actsFor(l).includes("splash")) fail("colour lesson " + l.n + " should splash-paint"); });
   if (!C.ACT_GUIDE.finger || /colours he chooses/.test(C.ACT_GUIDE.splash.does)) fail("plan text for painting activities is wrong");
+
+  // word building: once in every Farm Sounds and Adventure lesson and nowhere else, with words of three different letters that have a sound clip
+  C.LESSONS.forEach((l) => {
+    const has = C.actsFor(l).filter((a) => a === "spell").length, want = l.theme === "sounds" || l.theme === "adventure" ? 1 : 0;
+    if (has !== want) fail("lesson " + l.n + " should have " + want + " word to build, has " + has);
+    const { word } = C.spellFor(l); if (!/^[a-z]{3}$/.test(word) || new Set(word).size !== 3) fail("word " + word + " does not fit the three boxes");
+    [...word].forEach((c) => { if (!fs.existsSync(path.join(__dirname, "../public/sounds/letter-" + c + ".mp3"))) fail("no letter sound for " + c); });
+  });
 
   // show-off weeks (4 and 8) replay favourites and send him to his gallery
   [4, 8].forEach((wk) => C.LESSONS.filter((l) => l.week === wk).forEach((l) => { if (!C.actsFor(l).includes("fav")) fail("show-off lesson " + l.n + " should replay a favourite"); }));
@@ -125,7 +134,7 @@ async function playSession(dom, label, skipOnce) {
   for (let i = 1; i < sc.length; i++) if (sc[i] === sc[i - 1]) fail("neighbouring paintings share a scene at " + i);
 
   prog.lessons.forEach((l, i) => { if (l.n !== i + 1) fail("lessons out of order at " + i); });
-  ["colour", "sound", "words", "count", "climb", "feelings", "turns", "request", "story", "phrases", "splash", "finger", "yesno", "odd", "crows", "firstthen", "greet", "ask2", "feelstory", "recall"].forEach((k) => {
+  ["spell", "colour", "sound", "words", "count", "climb", "feelings", "turns", "request", "story", "phrases", "splash", "finger", "yesno", "odd", "crows", "firstthen", "greet", "ask2", "feelstory", "recall"].forEach((k) => {
     if (!prog.stats[k] || !prog.stats[k].r) fail("no progress tracked for " + k);
   });
   // every painting remembers up to three words and a few extras
@@ -135,6 +144,7 @@ async function playSession(dom, label, skipOnce) {
   if (!prog.gallery.some((g) => g.words.some((x) => x.e && x.q))) fail("some words should be recallable");
   if (!prog.adaptLog.length) fail("the app should have adapted difficulty after many easy rounds");
   if (Object.values(prog.adapt).some((v) => v > 2 || v < -2)) fail("adaptation out of range");
+  if (prog.stats.spell.r < 16) fail("a word should be built in all 16 lessons that have one, got " + prog.stats.spell.r);
   // after the plan: still playable as bonus
   await playSession(dom, "after plan"); if (prog.lessons.length !== TOTAL) fail("plan advanced past the end");
   d.querySelector(".finale .round.next").click(); await wait(30);
