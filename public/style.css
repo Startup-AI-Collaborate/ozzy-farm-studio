@@ -384,6 +384,7 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 /* build a word: picture, three boxes, three letters */
 .spell { gap: 3.4vmin; }
 .spellpic { --c: min(30vmin, 230px); width: var(--c); height: var(--c); display: grid; place-items: center; background: #fff; border: .8vmin solid var(--ink); border-radius: 18%; overflow: hidden; box-shadow: 0 1vmin 0 var(--shadow); }
+.spellpic svg { width: 80%; height: 80%; }
 .spellpic img { width: 100%; height: 100%; object-fit: cover; }
 .spellpic.win { animation: win .7s ease-out; }
 .lboxes, .ltray { --l: min(21vmin, 160px); display: flex; gap: min(3vmin, 24px); }

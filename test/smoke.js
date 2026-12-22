@@ -52,9 +52,9 @@ async function playSession(dom, label, skipOnce) {
   C.LESSONS.filter((l) => l.theme === "colour" && !l.showoff).forEach((l) => { if (!C.actsFor(l).includes("splash")) fail("colour lesson " + l.n + " should splash-paint"); });
   if (!C.ACT_GUIDE.finger || /colours he chooses/.test(C.ACT_GUIDE.splash.does)) fail("plan text for painting activities is wrong");
 
-  // word building: once in every Farm Sounds and Adventure lesson and nowhere else, with words of three different letters that have a sound clip
+  // word building: once in every lesson except Feelings and Friends and Free Painting, with words of three different letters that have a sound clip
   C.LESSONS.forEach((l) => {
-    const has = C.actsFor(l).filter((a) => a === "spell").length, want = l.theme === "sounds" || l.theme === "adventure" ? 1 : 0;
+    const has = C.actsFor(l).filter((a) => a === "spell").length, want = ["colour", "sounds", "numbers", "adventure"].includes(l.theme) ? 1 : 0;
     if (has !== want) fail("lesson " + l.n + " should have " + want + " word to build, has " + has);
     const { word } = C.spellFor(l); if (!/^[a-z]{3}$/.test(word) || new Set(word).size !== 3) fail("word " + word + " does not fit the three boxes");
     [...word].forEach((c) => { if (!fs.existsSync(path.join(__dirname, "../public/sounds/letter-" + c + ".mp3"))) fail("no letter sound for " + c); });
@@ -144,7 +144,7 @@ async function playSession(dom, label, skipOnce) {
   if (!prog.gallery.some((g) => g.words.some((x) => x.e && x.q))) fail("some words should be recallable");
   if (!prog.adaptLog.length) fail("the app should have adapted difficulty after many easy rounds");
   if (Object.values(prog.adapt).some((v) => v > 2 || v < -2)) fail("adaptation out of range");
-  if (prog.stats.spell.r < 16) fail("a word should be built in all 16 lessons that have one, got " + prog.stats.spell.r);
+  if (prog.stats.spell.r < 31) fail("a word should be built in all 31 lessons after lesson 1 that have one, got " + prog.stats.spell.r);
   // after the plan: still playable as bonus
   await playSession(dom, "after plan"); if (prog.lessons.length !== TOTAL) fail("plan advanced past the end");
   d.querySelector(".finale .round.next").click(); await wait(30);

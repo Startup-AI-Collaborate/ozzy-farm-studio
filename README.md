@@ -5,7 +5,7 @@ A calm, painting-themed daily play session for Ozzy (about 15 minutes), now foll
 ## How a day works
 1. **Hello** with Pip the dog (optional: say it)
 2. **Two activities** chosen by the lesson’s theme
-   - On Farm Sounds and Words and Adventure Day, then **one short word to build** from its letter sounds
+   - On every day except Feelings and Friends and Free Painting, then **one short word to build** from its letter sounds
 3. **Three short phrases** (2 words, moving to 3 words in the last weeks)
 4. **Finished painting** saved to the gallery
 5. **Together moment**: a short activity for a grown-up or cousin (shown on the 🤝 button after the painting)
@@ -17,9 +17,9 @@ Rules: tapping only (two exceptions where he can also drag: painting, and liftin
 
 | Day | Theme | Activities |
 | --- | --- | --- |
-| 1 | Colour Day | colours, free splashing |
+| 1 | Colour Day | colours, free splashing, build a word |
 | 2 | Farm Sounds and Words | animal sounds, word pictures, build a word |
-| 3 | Number Stories | counting objects, counting rope |
+| 3 | Number Stories | counting objects, counting rope, build a word |
 | 4 | Feelings and Friends | feelings faces, taking turns with Pip |
 | 5 | Adventure Day | story with Pip, word pictures, build a word |
 | 6 | Free Painting | asking for “more” and “help” (two-word requests from week 6), finger painting, a favourite |
@@ -29,9 +29,9 @@ From week 5 the mix grows: **spot the odd one** (a familiar place with something
 Each finished lesson unlocks the next, in order, so a missed day never skips anything and a keen day can hold two or three lessons. The play button shows today’s lesson name. Hidden skip: press and hold the faint mark bottom-left for one second to move past a step (the lesson still ends with the painting; skips are noted in Progress). Swap today: in the grown-ups Plan tab, “Do this one today” plays another lesson today without moving the plan; the planned lesson stays next.
 
 ## Build a word
-One three-letter word in each Farm Sounds and Words lesson and each Adventure Day (16 of the 48 lessons). A picture, three boxes and three letters: he drags or taps a letter, it drops into its box and says its *sound* (“h” as in hen, not “aitch”), and when all three are in, the sounds join into the word. A letter dropped in the wrong box says its sound and floats back while its own box glows. Letters show faintly in the boxes for his first four words; then every four words one more box starts empty, until all three do. The Adventure Day word comes from that day's story. The words are in `SPELL_DAYS` in `public/curriculum.js`; the finished word joins the painting as a sticker, because the ten painted parts belong to the other steps.
+One three-letter word in each Colour Day, Farm Sounds and Words, Number Stories and Adventure Day lesson (32 of the 48 lessons). A picture, three boxes and three letters: he drags or taps a letter, it drops into its box and says its *sound* (“h” as in hen, not “aitch”), and when all three are in, the sounds join into the word. A letter dropped in the wrong box says its sound and floats back while its own box glows. Letters show faintly in the boxes for his first eight words (about two weeks); then every eight words one more box starts empty, until all three do. The word fits the day: “red” on Colour Day, “ten” on Number Stories, a word from the story on Adventure Day. The words are in `SPELL_DAYS` in `public/curriculum.js`; the finished word joins the painting as a sticker, because the ten painted parts belong to the other steps.
 
-**Letter sounds:** `public/sounds/letter-h.mp3` and so on (a b c d e g h i n o p s t u). The current clips are a computer voice standing in. To use a real voice, record each sound short and clean (“nnn”, “h”, not “huh”) and save it under the same name.
+**Letter sounds:** `public/sounds/letter-h.mp3` and so on (a b c d e g h i n o p r s t u). The current clips are a computer voice standing in. To use a real voice, record each sound short and clean (“nnn”, “h”, not “huh”) and save it under the same name.
 
 ## Finger painting
 A big white canvas: he drags a finger (or the mouse) to paint, or taps for dots. Seven big paint pots down the side change the colour (Pip names it), and the green tick finishes when *he* decides. No timer ends it; if the canvas stays empty, Pip invites him twice at most. It plays on Free Painting days (instead of tap-to-splash, which stays on Colour Day) and from the yellow 🖐️ button on the home screen any time, outside the plan. In a lesson it fills three parts of the day's painting in the colours he used. The finger painting itself is not saved yet.

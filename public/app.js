@@ -125,7 +125,7 @@
   /* ---------- letter sounds: "h" as in hen, never "aitch" ----------
      Played from public/sounds/letter-<letter>.*, because a device's voice tends to say the letter's name. The clips there now are a computer
      voice standing in until someone records them; a recording with the same name replaces it. The spellings below are only a fallback. */
-  const LETTER_SAY = { a: "ah", b: "buh", c: "kuh", d: "duh", e: "eh", g: "guh", h: "huh", i: "ih", n: "nuh", o: "aw", p: "puh", s: "suh", t: "tuh", u: "uh" };
+  const LETTER_SAY = { a: "ah", b: "buh", c: "kuh", d: "duh", e: "eh", g: "guh", h: "huh", i: "ih", n: "nuh", o: "aw", p: "puh", r: "ruh", s: "suh", t: "tuh", u: "uh" };
   const letterBuf = {};
   let letterSrc = null;
   function stopLetter() { if (letterSrc) { const s = letterSrc; letterSrc = null; try { s.stop(); } catch (e) { /* already over */ } } }
@@ -1093,14 +1093,17 @@
 
   /* Build a word: a picture, three boxes and its three letters. He drags a letter up (or just taps it), it drops into its box and says its
      sound, and when all three are in, the sounds join into the word. No wrong answers: a letter in the wrong box says its sound and floats
-     back while its own box glows. Boxes start with the letters showing faintly; every four words he has built, one more box starts empty. */
+     back while its own box glows. Boxes start with the letters showing faintly; every eight words he has built (about two weeks), one more box starts empty. */
   const SPELL_EMPTY = [[], [0], [0, 2], [0, 1, 2]];
-  const spellLevel = () => Math.min(3, Math.floor(((prog.stats.spell || {}).r || 0) / 4));
+  const spellLevel = () => Math.min(3, Math.floor(((prog.stats.spell || {}).r || 0) / 8));
+  /* Two words are not things with an emoji: red is the red paint pot, ten is the number card with ten dots. */
+  const SPELL_ART = { red: { node: potSVG("#E23D3D"), k: "colour", e: "#E23D3D", q: "red" }, ten: { node: numCard(10), k: "number", e: "🔟" } };
   const SPELL_CHEER = { pig: "Oink oink!", bus: "Beep beep!" };
   async function actSpell() {
     const { word, line } = C.spellFor(session.lesson), letters = word.split(""), empty = SPELL_EMPTY[spellLevel()];
+    const own = SPELL_ART[word] || { node: pic(word, WORDS[word]), k: ANIMALS[word] || word === "pig" ? "animal" : "thing", e: WORDS[word], q: word };
     letters.forEach(loadLetter);
-    const n = h("div", "scene spell"), art = h("button", "spellpic", pic(word, WORDS[word])), row = h("div", "lboxes"), tray = h("div", "ltray");
+    const n = h("div", "scene spell"), art = h("button", "spellpic", own.node), row = h("div", "lboxes"), tray = h("div", "ltray");
     art.setAttribute("aria-label", word);
     const boxes = letters.map((l, i) => { const b = h("div", "lbox", empty.includes(i) ? "" : "<i>" + l + "</i>"); row.append(b); return b; });
     let order = shuffle([0, 1, 2]); if (order.join() === "0,1,2") order = [1, 2, 0]; // never already in order
@@ -1167,8 +1170,8 @@
     await say(word + "!", { rate: 0.7 });
     if (ANIMALS[word]) await animalSound(word); else if (SPELL_CHEER[word]) await say(SPELL_CHEER[word], { rate: 0.85 });
     /* The ten parts of the painting belong to the other steps, so the word he built joins it as a sticker instead. */
-    remember({ w: word, k: ANIMALS[word] || word === "pig" ? "animal" : "thing", e: WORDS[word], q: word, first: true, extra: true });
-    if (!session.extras.some((x) => x.e === WORDS[word])) { session.extras[session.extras.length - 1] = { e: WORDS[word] }; refreshThumb(); }
+    remember({ w: word, k: own.k, e: own.e, q: own.q, first: true, extra: true });
+    if (!session.extras.some((x) => (x.e || x.c) === own.e)) { session.extras[Math.max(0, session.extras.length - 1)] = own.e.charAt(0) === "#" ? { c: own.e } : { e: own.e }; refreshThumb(); }
     tray.remove(); await respond(n, { word });
   }
 

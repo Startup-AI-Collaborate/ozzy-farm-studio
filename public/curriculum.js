@@ -5,13 +5,13 @@
 (function (root) {
   const THEMES = [
     { id: "colour", name: "Colour Day", icon: "🎨",
-      contains: "Finds and names colours, then splashes paint across a big canvas.",
+      contains: "Finds and names colours, splashes paint across a big canvas, then builds one short word such as red.",
       why: "Naming and matching colours builds early word understanding and gives easy, joyful wins." },
     { id: "sounds", name: "Farm Sounds and Words", icon: "🐄",
       contains: "Matches farm animals to their sounds, finds named pictures and builds one short word from its letter sounds.",
       why: "Listening and matching build understanding of words before speaking." },
     { id: "numbers", name: "Number Stories", icon: "🧺",
-      contains: "Counts pebbles, eggs and shells one by one, and climbs a counting rope.",
+      contains: "Counts pebbles, eggs and shells one by one, climbs a counting rope, then builds one short word such as ten.",
       why: "Counting real things, one at a time, builds a solid sense of number." },
     { id: "feelings", name: "Feelings and Friends", icon: "😊",
       contains: "Matches simple faces to feelings, then takes turns painting with Pip.",
@@ -95,8 +95,13 @@
   };
   /* Word building: one three-letter word a lesson, one entry per week (the list repeats after week 8). On Adventure Day the word
      belongs to that week's story, so keep these in step with STORIES in app.js, which picks story number (week mod 4).
+     On Colour Day and Number Stories the line ties the word to the day.
      Every word has three different letters, and each letter makes its everyday sound. */
   const SPELL_DAYS = {
+    colour: [["red", "This paint is red."], ["sun", "The sun is yellow."], ["pig", "The pig is pink."], ["red", "This paint is red."],
+      ["sun", "The sun is yellow."], ["pig", "The pig is pink."], ["red", "This paint is red."], ["sun", "The sun is yellow."]],
+    numbers: [["ten", "Pip can count to ten."], ["hen", "Pip counts one hen."], ["ten", "Pip can count to ten."], ["bus", "Pip counts one bus."],
+      ["ten", "Pip can count to ten."], ["dog", "Pip counts one dog."], ["ten", "Pip can count to ten."], ["hen", "Pip counts one hen."]],
     sounds: [["hen"], ["dog"], ["cat"], ["pig"], ["hen"], ["cat"], ["dog"], ["pig"]],
     adventure: [["hen", "Pip saw a hen on the farm."], ["dog", "Pip is a dog."], ["sun", "Pip painted the sun."], ["sun", "The sun is out at the beach."],
       ["pig", "Pip saw a pig on the farm."], ["bus", "Pip goes home on the bus."], ["sun", "Pip painted the sun."], ["bus", "Pip goes home on the bus."]],
@@ -118,7 +123,7 @@
     }
     /* Show-off weeks: replay his favourites, and the painting screen points him to his gallery. */
     if (lesson.showoff) a = lesson.theme === "free" ? ["fav", "fav"] : [a[0], "fav"];
-    /* The two days that are about words also end with one short word to build. */
+    /* Four of the six days also end with one short word to build. Feelings and Friends and Free Painting stay as they are. */
     if (SPELL_DAYS[lesson.theme]) a = a.concat("spell");
     return a;
   }
