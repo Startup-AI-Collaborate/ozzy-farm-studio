@@ -402,3 +402,16 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 .ltile.drag { transition: none; z-index: 6; position: relative; box-shadow: 0 2.4vmin 2vmin var(--shadow); }
 .ltile.placed { visibility: hidden; }
 .ltile.wobble { animation: wobble .5s ease-in-out; }
+
+/* what goes together, hungry Pip, say it with feeling */
+.pairrow { display: flex; gap: 4vmin; align-items: center; justify-content: center; transition: gap .5s ease-out; }
+.pairrow .spellpic { --c: min(26vmin, 200px); }
+.pairrow .emo { font-size: calc(var(--c) * .62); line-height: 1; }
+.pairrow .gap { border-style: dashed; background: rgba(255,255,255,.55); box-shadow: none; color: rgba(42,45,74,.4); font-size: calc(var(--c) * .5); font-weight: 600; }
+.pairrow.joined { gap: 1vmin; }
+.pairrow.joined .spellpic { --c: min(36vmin, 280px); animation: win .7s ease-out; }
+.guide.munch { font-size: min(32vmin, 250px); animation: munch .45s ease-in-out 3; }
+@keyframes munch { 50% { transform: scale(1.06, .94); } }
+.mood-happy { animation: bob 1.6s ease-in-out infinite; }
+.mood-sad { transform: translateY(1.5vmin) rotate(-5deg); }
+@media (prefers-reduced-motion: reduce) { .guide.munch, .mood-happy, .pairrow.joined .spellpic { animation: none; } .pairrow { transition: none; } }

@@ -1,5 +1,5 @@
 "use strict";
-/* "Spot the odd one": five little places Ozzy knows (barnyard, kitchen, beach, pond, garden).
+/* "Spot the odd one": six little places Ozzy knows (kitchen, park, beach, barnyard, pond, garden).
    Each place is drawn in the same thick-ink, flat-colour style as the paintings. Three things belong there,
    and one or two things are in the wrong place. The pictures are the same friendly emoji he already
    knows from the word games, set on round stickers so they read clearly on the scene.
@@ -57,17 +57,32 @@
     '<g' + S + '><rect x="318" y="46" width="16" height="64" fill="#8A5A44"/><circle cx="326" cy="38" r="36" fill="#4E9A4E"/></g>'
   );
 
+  const PARK = svg(
+    '<rect width="400" height="300" fill="#CDEBF7"/>' +
+    '<g fill="#fff"' + S + '><ellipse cx="60" cy="40" rx="34" ry="13"/><ellipse cx="84" cy="33" rx="20" ry="11"/></g>' +
+    '<path d="M0 150Q120 122 240 146T400 138V300H0Z" fill="#8FCB73"' + S + "/>" +
+    '<path d="M0 262Q150 216 400 250V286Q170 252 0 298Z" fill="#F3D9A0"' + S + "/>" +
+    /* swing */
+    '<g fill="none"' + S + '><path d="M22 196L46 78L70 196M130 196L154 78L178 196" stroke-width="7"/><path d="M46 78H154" stroke-width="7"/><path d="M84 78V158M116 78V158"/></g>' +
+    '<rect x="76" y="156" width="48" height="10" rx="4" fill="#E23D3D"' + S + "/>" +
+    /* slide */
+    '<g' + S + '><path d="M268 190V84M296 190V84M268 108H296M268 132H296M268 156H296" fill="none" stroke-width="6"/><path d="M264 84H304Q322 150 384 184L374 198Q306 168 290 96H264Z" fill="#F6C445"/></g>'
+  );
+
   /* belong: three things that fit here. odd: what can be in the wrong place. place: said after he finds it. */
   const SCENES = [
-    { id: "barn", title: "The barnyard", bg: BARN, place: "Not on the farm.",
-      belong: [{ k: "cow", e: "🐄", x: 22, y: 76 }, { k: "hen", e: "🐔", x: 48, y: 84 }, { k: "sheep", e: "🐑", x: 74, y: 76 }],
-      slots: [[80, 40], [14, 50]], odd: [{ k: "boat", e: "⛵" }, { k: "fish", e: "🐟" }, { k: "crab", e: "🦀" }, { k: "shell", e: "🐚" }] },
     { id: "kitchen", title: "The kitchen", bg: KITCHEN, place: "Not in the kitchen.",
       belong: [{ k: "apple", e: "🍎", x: 16, y: 50 }, { k: "milk", e: "🥛", x: 46, y: 50 }, { k: "bread", e: "🍞", x: 70, y: 82 }],
       slots: [[26, 84], [82, 52]], odd: [{ k: "cow", e: "🐄" }, { k: "sheep", e: "🐑" }, { k: "boat", e: "⛵" }, { k: "crab", e: "🦀" }] },
+    { id: "park", title: "The park", bg: PARK, place: "Not in the park.",
+      belong: [{ k: "dog", e: "🐕", x: 24, y: 82 }, { k: "ball", e: "⚽", x: 52, y: 84 }, { k: "tree", e: "🌳", x: 56, y: 38 }],
+      slots: [[80, 78], [38, 60]], odd: [{ k: "fish", e: "🐟" }, { k: "milk", e: "🥛" }, { k: "crab", e: "🦀" }, { k: "boat", e: "⛵" }] },
     { id: "beach", title: "The beach", bg: BEACH, place: "Not at the beach.",
       belong: [{ k: "shell", e: "🐚", x: 22, y: 78 }, { k: "crab", e: "🦀", x: 50, y: 88 }, { k: "boat", e: "⛵", x: 72, y: 40 }],
       slots: [[82, 76], [46, 58]], odd: [{ k: "cow", e: "🐄" }, { k: "hen", e: "🐔" }, { k: "sheep", e: "🐑" }, { k: "apple", e: "🍎" }] },
+    { id: "barn", title: "The barnyard", bg: BARN, place: "Not on the farm.",
+      belong: [{ k: "cow", e: "🐄", x: 22, y: 76 }, { k: "hen", e: "🐔", x: 48, y: 84 }, { k: "sheep", e: "🐑", x: 74, y: 76 }],
+      slots: [[80, 40], [14, 50]], odd: [{ k: "boat", e: "⛵" }, { k: "fish", e: "🐟" }, { k: "crab", e: "🦀" }, { k: "shell", e: "🐚" }] },
     { id: "pond", title: "The pond", bg: POND, place: "Not in the pond.",
       belong: [{ k: "duck", e: "🦆", x: 34, y: 66 }, { k: "fish", e: "🐟", x: 62, y: 76 }, { k: "flower", e: "🌸", x: 12, y: 54 }],
       slots: [[80, 52], [48, 30]], odd: [{ k: "dog", e: "🐕" }, { k: "cat", e: "🐈" }, { k: "cow", e: "🐄" }, { k: "bread", e: "🍞" }] },

@@ -8,19 +8,19 @@
       contains: "Finds and names colours, splashes paint across a big canvas, then builds one short word such as red.",
       why: "Naming and matching colours builds early word understanding and gives easy, joyful wins." },
     { id: "sounds", name: "Farm Sounds and Words", icon: "🐄",
-      contains: "Matches farm animals to their sounds, finds named pictures and builds one short word from its letter sounds.",
+      contains: "Matches farm animals to their sounds, finds what goes together (such as a lock and a key) and builds one short word from its letter sounds.",
       why: "Listening and matching build understanding of words before speaking." },
     { id: "numbers", name: "Number Stories", icon: "🧺",
       contains: "Counts pebbles, eggs and shells one by one, climbs a counting rope, then builds one short word such as ten.",
       why: "Counting real things, one at a time, builds a solid sense of number." },
     { id: "feelings", name: "Feelings and Friends", icon: "😊",
-      contains: "Matches simple faces to feelings, then takes turns painting with Pip.",
+      contains: "Matches simple faces to feelings, then takes turns painting with Pip or says the same words in a happy, sad or cross way.",
       why: "Naming feelings and taking turns are the first building blocks of playing with others." },
     { id: "adventure", name: "Adventure Day", icon: "🏖️",
-      contains: "A short story journey with Pip, with pictures to find along the way and one short word from the story to build.",
+      contains: "A short story journey with Pip, with pictures to find along the way (some weeks also a place where something does not belong), and one short word from the story to build.",
       why: "Stories link words into sequences and give words a place to be used." },
     { id: "free", name: "Free Painting", icon: "🖌️",
-      contains: "Asks for paint and help by tapping, finger-paints freely on a big canvas and replays a favourite.",
+      contains: "Chooses food for a hungry Pip or asks for paint and help by tapping, then finger-paints freely on a big canvas.",
       why: "Choice and asking for things build confidence and early communication." },
   ];
 
@@ -91,6 +91,8 @@
     firstthen: "follows a “first, then” picture routine", greet: "practises hi, thank you and bye bye", feelstory: "works out how Pip feels in little stories",
     odd: "spots the picture that is in the wrong place, like a cow in the kitchen",
     spell: "builds one short word from its letter sounds",
+    pairs: "finds what goes together, like a lock and a key", hungry: "chooses food for a hungry Pip and hears “eat banana”",
+    express: "hears Pip say the same words in a happy, sad and cross way",
     finger: "finger-paints freely on a big canvas, choosing his own colours", fav: "replays a favourite",
   };
   /* Word building: one three-letter word a lesson, one entry per week (the list repeats after week 8). On Adventure Day the word
@@ -115,11 +117,11 @@
     let a;
     switch (lesson.theme) {
       case "colour": a = ["colour", "splash"]; break;
-      case "sounds": a = m2 ? ["sound", odd ? "yesno" : w === 6 ? "odd" : "words"] : ["sound", "words"]; break;
+      case "sounds": a = [lesson.showoff ? "pairs" : "sound", m2 && odd ? "yesno" : "pairs"]; break;
       case "numbers": a = m2 ? ["crows", odd ? "count" : "climb"] : ["count", "climb"]; break;
-      case "feelings": a = m2 ? (odd ? ["feelings", "greet"] : ["feelstory", "turns"]) : ["feelings", "turns"]; break;
-      case "adventure": a = m2 ? ["story", w === 7 ? "odd" : "firstthen"] : ["story", "words"]; break;
-      default: a = w >= 6 ? ["request2", "finger"] : w >= 3 ? ["request", "finger"] : ["finger", "fav"];
+      case "feelings": a = m2 && !odd ? ["feelstory", "turns"] : ["feelings", w === 5 ? "greet" : w === 2 || w === 7 ? "express" : "turns"]; break;
+      case "adventure": a = m2 ? ["story", w === 7 ? "odd" : "firstthen"] : ["story", odd ? "odd" : "words"]; break;
+      default: a = w >= 6 ? ["request2", "finger"] : w === 3 || w === 4 ? ["request", "finger"] : ["hungry", "finger"];
     }
     /* Show-off weeks: replay his favourites, and the painting screen points him to his gallery. */
     if (lesson.showoff) a = lesson.theme === "free" ? ["fav", "fav"] : [a[0], "fav"];
@@ -129,6 +131,7 @@
   }
 
   /* The parent guide: for every activity, what he does, what it builds, why it matters and what a good sign looks like.
+     Some also have `home`: a way to do the same thing without the app.
      Plain words, no promises: these are things to notice, not a test. Shown in the grown-ups Plan tab and in the printed plan. */
   const ACT_GUIDE = {
     colour: { name: "Colours", does: "Pip asks for a colour and he taps the matching paint pot. More pots appear as the weeks go on.", learns: "Colour names and matching", why: "Colours are concrete words he can see, and they give easy, happy wins early in the routine.", signs: "Taps a pot without waiting for the glow; says or hums the colour." },
@@ -148,8 +151,11 @@
     firstthen: { name: "First, then", does: "He taps the steps of a picture routine in order, such as first paint, then play.", learns: "Knowing what comes next", why: "Knowing the order of things is calming, and it helps with everyday routines.", signs: "Taps the steps in order; waits for the “then”." },
     greet: { name: "Hi, thank you, bye bye", does: "He practises greetings by tapping or waving, with optional voice.", learns: "First social phrases", why: "Greetings are the easiest way into being with other people.", signs: "Waves or says hi; tries it on someone real." },
     feelstory: { name: "Feelings in stories", does: "Pip is in a tiny story, such as losing a ball or getting a treat, and he picks how Pip feels.", learns: "Why feelings happen", why: "Seeing that things cause feelings helps him understand people around him.", signs: "Picks a fitting face; reacts to Pip." },
-    odd: { name: "Spot the odd one", does: "He looks at a familiar place, such as a kitchen or a beach, and taps what is in the wrong place, like a cow in the kitchen.", learns: "Noticing and understanding where things belong", why: "He has to look carefully and think about where things go, and it adds new words.", signs: "Finds it without the glow; laughs at the silly one." },
+    odd: { name: "Spot the odd one", does: "He looks at a familiar place, such as a kitchen or a beach, and taps what is in the wrong place, like a cow in the kitchen.", learns: "Noticing and understanding where things belong", why: "He has to look carefully and think about where things go, and it adds new words.", signs: "Finds it without the glow; laughs at the silly one.", home: "Put one silly thing in the wrong place, such as a shoe in the kitchen, and let him find it." },
     spell: { name: "Build a word", does: "He sees a picture, such as a hen, with three boxes under it. He drags or taps the letters h, e and n into the boxes, hears the sound of each one, then hears them join into “hen”. At first the letters show faintly in the boxes. With practice, some boxes start empty, then all of them.", learns: "Letter sounds, and how sounds join to make a word", why: "He hears the parts of a word he already knows, and sees which letter makes each sound. He does not have to read or say anything.", signs: "Copies a letter sound; looks for the next letter; says the word at the end." },
+    pairs: { name: "What goes together", does: "Pip shows a picture, such as a lock, and asks what goes with it. He taps the match, a key, out of three pictures, and the two join up. On all the other days, one pair comes at the start as a warm-up.", learns: "How everyday things belong together", why: "Linking things that belong together helps him understand words by what they are for, not only by their names.", signs: "Finds the match before the glow; names one of the two; finds a pair around the house.", home: "Put out three things, such as a shoe, a spoon and a key. Hold up a sock and ask, “What goes with the sock?” Wait for a look, a point or a word. Two choices are fine to begin with." },
+    hungry: { name: "Hungry Pip", does: "Pip is hungry. He taps a food, such as banana, pizza or broccoli, and Pip eats it. Any food is right, and he hears “eat banana” each time.", learns: "Food words, and choosing", why: "He makes a choice and something happens straight away, with a short phrase he can use at every meal.", signs: "Chooses quickly; says or copies a food word; feeds Pip something new.", home: "Let him feed a toy at snack time. Say “eat banana” together as the toy takes a bite." },
+    express: { name: "Say it with feeling", does: "Pip says the same short words in a happy, a sad and a cross way. He taps a face to choose how Pip says them, and he can say them too if he likes.", learns: "Hearing feelings in a voice", why: "People show how they feel by how they say things, as well as by the words they choose.", signs: "Copies the face or the voice; looks at your face when you say it.", home: "Say “my turn” in a happy, a sad and a cross voice, with a big face to match, and let him copy you. Your voice does this far better than the app’s, which can only go higher, lower, faster or slower." },
     fav: { name: "Favourite replay", does: "He replays one of the games he likes best.", learns: "Confidence from doing something well", why: "Going back to a game he can do is relaxing, and it shows how far he has come.", signs: "Plays happily and picks the same ones again." },
   };
   const describe = (acts) => (acts.length === 2 && acts[0] === "fav" && acts[1] === "fav" ? "He replays two of his favourites, then looks at his gallery." : "He " + acts.map((a) => ACT_DESC[a]).join(", then ") + ".");

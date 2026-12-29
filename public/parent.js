@@ -7,9 +7,9 @@
   const TOTAL = C.LESSONS.length, PER_MONTH = TOTAL / C.MONTHS.length;
 
   const SKILLS = [
-    ["colour", "Colours", true], ["sound", "Animal sounds", true], ["words", "Word pictures", true], ["spell", "Building words", false], ["feelings", "Feelings", true],
+    ["colour", "Colours", true], ["sound", "Animal sounds", true], ["words", "Word pictures", true], ["pairs", "What goes together", true], ["spell", "Building words", false], ["feelings", "Feelings", true],
     ["count", "Counting objects", false], ["climb", "Counting rope", false], ["turns", "Taking turns", false],
-    ["request", "Asking for things", false], ["ask2", "Two-word requests", false], ["story", "Story time", false], ["phrases", "Short phrases", false], ["splash", "Splash painting", false], ["finger", "Finger painting", false], ["sketch", "Colouring pictures", false],
+    ["request", "Asking for things", false], ["hungry", "Hungry Pip", false], ["express", "Say it with feeling", false], ["ask2", "Two-word requests", false], ["story", "Story time", false], ["phrases", "Short phrases", false], ["splash", "Splash painting", false], ["finger", "Finger painting", false], ["sketch", "Colouring pictures", false],
     ["recall", "Remembering earlier paintings", true], ["yesno", "Yes and no", true], ["odd", "Spot the odd one", true], ["crows", "Number stories", true], ["feelstory", "Feelings in stories", true], ["firstthen", "First, then", false], ["greet", "Hi, thank you, bye bye", false],
   ];
   const TAGS = ["Looking and pointing", "Understanding", "Speaking and sounds", "Being with others", "Mood and behaviour", "Other"];
@@ -142,7 +142,7 @@
           const dn = doneMap[l.n], isNext = !st.complete && l.n === st.done + 1;
           const e = h("details", "ls " + (dn ? "done" : isNext ? "upnext" : ""));
           e.innerHTML = "<summary>" + (dn ? "✓" : isNext ? "●" : "○") + " Day " + l.day + " · " + l.icon + " " + esc(l.title) + (dn ? " <small>" + (dn.pre ? "done earlier" : fmtDay(dn.day)) + "</small>" : isNext ? " <small>up next</small>" : "") + "</summary>" +
-            "<p><b>What it contains:</b> " + esc(l.contains) + "</p>" + l.guide.map((g) => "<div class=\"gd\"><p><b>" + esc(g.name) + "</b> " + esc(g.does) + "</p><p><b>He is learning:</b> " + esc(g.learns) + ".</p><p><b>Why it helps:</b> " + esc(g.why) + "</p><p><b>Good signs:</b> " + esc(g.signs) + "</p></div>").join("") + "<p><b>Together moment:</b> " + esc(l.together) + "</p>";
+            "<p><b>What it contains:</b> " + esc(l.contains) + "</p>" + l.guide.map((g) => "<div class=\"gd\"><p><b>" + esc(g.name) + "</b> " + esc(g.does) + "</p><p><b>He is learning:</b> " + esc(g.learns) + ".</p><p><b>Why it helps:</b> " + esc(g.why) + "</p><p><b>Good signs:</b> " + esc(g.signs) + "</p>" + (g.home ? "<p><b>Try it at home:</b> " + esc(g.home) + "</p>" : "") + "</div>").join("") + "<p><b>Together moment:</b> " + esc(l.together) + "</p>";
           if (!dn && !st.complete && !isNext) {
             const sw = h("button", "btn swapbtn", st.swapN === l.n ? "Chosen for today ✓" : "Do this one today");
             if (st.swapN === l.n) sw.disabled = true;
@@ -164,13 +164,14 @@
     pillars: [
       ["Play first", "Every session is a painting. Whatever he does adds colour to a farm scene that he keeps in his own gallery."],
       ["No wrong answers", "He taps, or drags when he paints or builds a word. A wrong tap gives a gentle wobble, never a buzzer. After a pause, the right answer glows, so he always finishes with a win."],
-      ["The same shape every day", "Pip says hello, then two games, three short phrases and the painting. On four of the six days there is also one short word to build. Knowing what comes next helps him settle."],
+      ["The same shape every day", "Pip says hello, then one pair to match, two games, three short phrases and the painting. On four of the six days there is also one short word to build. Knowing what comes next helps him settle."],
       ["Understanding before speaking", "Most games ask him to listen and point. Words come when he is ready, and the microphone is always optional. Any sound counts."],
       ["Small steps, at his pace", "Colours grow from 3 to 7, counting from 3 to 5. The app quietly adds or removes one choice depending on how he is doing, and logs it."],
       ["People, not just a screen", "Every lesson ends with a short together moment for a grown-up or cousin: pointing, passing the brush, waiting for a turn."],
     ],
     day: [
       ["Hello from Pip", "The same friendly greeting every day, so he knows what is coming."],
+      ["A pair to match", "One quick warm-up: Pip shows a lock and he finds the key. On some Farm Sounds and Words days this is a whole game instead."],
       ["First game", "A listening or matching game for the day’s theme: colours, animals, numbers, feelings or a story."],
       ["Second game", "A second, different game. Every finished round adds a piece to his painting."],
       ["Build a word, on four of the six days", "On Colour Day, Farm Sounds and Words, Number Stories and Adventure Day he drags or taps three letters into boxes, hears each letter’s sound, and hears them join into a word such as hen."],
@@ -180,11 +181,11 @@
     ],
     themes: {
       colour: ["Early word understanding and letter sounds", "Grows from 3 colour pots to 7."],
-      sounds: ["Listening, word understanding and letter sounds", "Adds yes or no questions, and spotting what is in the wrong place. The word boxes slowly start empty."],
+      sounds: ["Listening, word understanding and letter sounds", "Finding what goes together from week 1, then yes or no questions in some weeks. The word boxes slowly start empty."],
       numbers: ["Counting, number sense and letter sounds", "Adds crow stories, such as three crows sit and one flies away."],
-      feelings: ["Feelings and taking turns", "Adds feelings in tiny stories, and hi, thank you and bye bye."],
-      adventure: ["Stories, sequences and letter sounds", "Adds the “first, then” picture routine and spot the odd one."],
-      free: ["Choice and asking for things", "Moves from tapping “more” to asking with two words."],
+      feelings: ["Feelings and taking turns", "Adds the same words said in a happy, sad or cross way, feelings in tiny stories, and hi, thank you and bye bye."],
+      adventure: ["Stories, sequences and letter sounds", "Spot the odd one in the kitchen, the park and the beach, then the “first, then” picture routine."],
+      free: ["Choice and asking for things", "Moves from choosing food for Pip, to tapping “more”, to asking with two words."],
     },
   };
   const inGames = (c) => c.colours + " colour pots, " + c.animals + " animals, counting up to " + c.count + ", " + c.faces + " feelings faces, " +
