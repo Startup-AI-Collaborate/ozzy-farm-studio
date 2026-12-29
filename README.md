@@ -18,15 +18,21 @@ Rules: tapping only (two exceptions where he can also drag: painting, and liftin
 | Day | Theme | Activities |
 | --- | --- | --- |
 | 1 | Colour Day | colours, free splashing, build a word |
-| 2 | Farm Sounds and Words | animal sounds, word pictures, build a word |
+| 2 | Farm Sounds and Words | animal sounds, what goes together, build a word |
 | 3 | Number Stories | counting objects, counting rope, build a word |
-| 4 | Feelings and Friends | feelings faces, taking turns with Pip |
-| 5 | Adventure Day | story with Pip, word pictures, build a word |
-| 6 | Free Painting | asking for “more” and “help” (two-word requests from week 6), finger painting, a favourite |
+| 4 | Feelings and Friends | feelings faces, taking turns with Pip (week 2: say it with feeling) |
+| 5 | Adventure Day | story with Pip, spot the odd one or word pictures, build a word |
+| 6 | Free Painting | Hungry Pip, or asking for “more” and “help” (two-word requests from week 6), then finger painting |
 
-From week 5 the mix grows: **spot the odd one** (a familiar place with something in the wrong spot, like a cow in the kitchen; weeks 6 and 7, two odd ones in week 7), crow number stories (3 crows sit, 1 flies away, how many are left?), yes/no, “first, then” picture routines, greetings (hi, thank you, bye bye) and “how does Pip feel?” stories.
+From week 5 the mix grows: two odd ones to spot in week 7, crow number stories (3 crows sit, 1 flies away, how many are left?), yes/no, “first, then” picture routines, greetings (hi, thank you, bye bye) and “how does Pip feel?” stories.
 
 Each finished lesson unlocks the next, in order, so a missed day never skips anything and a keen day can hold two or three lessons. The play button shows today’s lesson name. Hidden skip: press and hold the faint mark bottom-left for one second to move past a step (the lesson still ends with the painting; skips are noted in Progress). Swap today: in the grown-ups Plan tab, “Do this one today” plays another lesson today without moving the plan; the planned lesson stays next.
+
+## What goes together
+Pip shows a picture (a lock) and asks what goes with it; he picks the key out of three, and the two join up. It is a whole game on Farm Sounds and Words days (not weeks 5 and 7), and a single warm-up pair in all the other lessons, so he meets at least one pair a day. Pairs are in `PAIRS` in `public/app.js` and come round in order. `no` lists matches that could also be right, so they are never offered beside it.
+
+## Hungry Pip, and Say it with feeling
+**Hungry Pip** (Free Painting, weeks 1, 2 and 5): he picks a food, Pip eats it, and the short phrase is said back (“eat banana”). Any food is right. **Say it with feeling** (Feelings and Friends, weeks 2 and 7): Pip says the same words in a happy, sad and cross way, in the order he picks. A device voice can only change speed and pitch, so the guide asks a grown-up to do it too. The Plan tab has a “Try it at home” idea for these games.
 
 ## Build a word
 One three-letter word in each Colour Day, Farm Sounds and Words, Number Stories and Adventure Day lesson (32 of the 48 lessons). A picture, three boxes and three letters: he drags or taps a letter, it drops into its box and says its *sound* (“h” as in hen, not “aitch”), and when all three are in, the sounds join into the word. A letter dropped in the wrong box says its sound and floats back while its own box glows. Letters show faintly in the boxes for his first eight words (about two weeks); then every eight words one more box starts empty, until all three do. The word fits the day: “red” on Colour Day, “ten” on Number Stories, a word from the story on Adventure Day. The words are in `SPELL_DAYS` in `public/curriculum.js`; the finished word joins the painting as a sticker, because the ten painted parts belong to the other steps.
@@ -78,7 +84,7 @@ npm install && npm test
 `npm test` plays all 48 lessons in a simulated browser and exercises the grown-ups area. Push to GitHub, then on Railway choose **Deploy from GitHub repo**. No variables are needed. The microphone needs HTTPS, which Railway provides. On an iPad, open the link in Safari and use Share → Add to Home Screen.
 
 ## Spot the odd one
-Five places drawn in the app's ink-outline style (`public/oddscenes.js`): barnyard, kitchen, beach, pond, garden. Three things belong, and one or two are in the wrong place. A wrong tap names the thing and wobbles; after two wrong taps or a pause, the odd one glows. Pip names what he found ("Cow! Not in the kitchen.") and the word goes onto his painting. Inspired by the teacher's "What Doesn't Belong?" worksheets, with our own pictures.
+Six places drawn in the app's ink-outline style (`public/oddscenes.js`): kitchen, park, beach, barnyard, pond, garden. They come round in that order, on Adventure Day in weeks 1, 3 and 7. Three things belong, and one or two are in the wrong place. A wrong tap names the thing and wobbles; after two wrong taps or a pause, the odd one glows. Pip names what he found ("Cow! Not in the kitchen.") and the word goes onto his painting. Inspired by the teacher's "What Doesn't Belong?" worksheets, with our own pictures.
 
 ## Painting scenes
 Each lesson paints one of eight farm scenes (public/scenes.js): farmhouse, red barn, duck pond, beach, climbing hill, vegetable garden, tractor field and the farm at night. Lesson n paints scene ((n-1) mod 8), so neighbouring days always look different. Each painting remembers its scene; older paintings without one show as the farmhouse.

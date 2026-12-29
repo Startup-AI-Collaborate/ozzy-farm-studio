@@ -60,6 +60,10 @@ async function playSession(dom, label, skipOnce) {
     [...word].forEach((c) => { if (!fs.existsSync(path.join(__dirname, "../public/sounds/letter-" + c + ".mp3"))) fail("no letter sound for " + c); });
   });
 
+  // what goes together: a whole game in every week but 5 and 7, and one pair as a warm-up in the other lessons
+  [1, 2, 3, 4, 6, 8].forEach((wk) => { if (!C.LESSONS.some((l) => l.week === wk && C.actsFor(l).includes("pairs"))) fail("week " + wk + " should have the matching game"); });
+  C.LESSONS.forEach((l) => { const a = C.actsFor(l).filter((x) => x !== "fav"); if (new Set(a).size !== a.length) fail("lesson " + l.n + " repeats an activity"); a.forEach((x) => { if (!C.ACT_GUIDE[x]) fail("no guide text for " + x); }); });
+
   // show-off weeks (4 and 8) replay favourites and send him to his gallery
   [4, 8].forEach((wk) => C.LESSONS.filter((l) => l.week === wk).forEach((l) => { if (!C.actsFor(l).includes("fav")) fail("show-off lesson " + l.n + " should replay a favourite"); }));
   if (C.actsFor(C.LESSONS.find((l) => l.week === 4 && l.theme === "free")).join() !== "fav,fav") fail("show-off free day should be two favourites");
@@ -75,6 +79,10 @@ async function playSession(dom, label, skipOnce) {
   if (!d.querySelector(".play")) fail("home screen missing");
   if (!d.querySelector(".tbadge").textContent) fail("today's badge missing");
 
+  w.__ozzy.PAIRS.forEach((p) => {
+    (p.no || []).forEach((x) => { if (!w.__ozzy.PAIRS.some((q) => q.b === x)) fail("pair " + p.a + " rules out an unknown match: " + x); });
+    if (w.__ozzy.PAIRS.filter((q) => q !== p && !(p.no || []).includes(q.b)).length < 4) fail("pair " + p.a + " has too few other pictures");
+  });
   // lesson 1 was already done by Ozzy, so the plan starts at lesson 2
   if (prog.lessons.length !== 1 || prog.lessons[0].n !== 1 || !prog.lessons[0].pre) fail("lesson 1 should be pre-completed");
   // lesson 1's practice is credited in the report card as "earlier", without invented accuracy
@@ -134,7 +142,7 @@ async function playSession(dom, label, skipOnce) {
   for (let i = 1; i < sc.length; i++) if (sc[i] === sc[i - 1]) fail("neighbouring paintings share a scene at " + i);
 
   prog.lessons.forEach((l, i) => { if (l.n !== i + 1) fail("lessons out of order at " + i); });
-  ["spell", "colour", "sound", "words", "count", "climb", "feelings", "turns", "request", "story", "phrases", "splash", "finger", "yesno", "odd", "crows", "firstthen", "greet", "ask2", "feelstory", "recall"].forEach((k) => {
+  ["pairs", "hungry", "express", "spell", "colour", "sound", "words", "count", "climb", "feelings", "turns", "request", "story", "phrases", "splash", "finger", "yesno", "odd", "crows", "firstthen", "greet", "ask2", "feelstory", "recall"].forEach((k) => {
     if (!prog.stats[k] || !prog.stats[k].r) fail("no progress tracked for " + k);
   });
   // every painting remembers up to three words and a few extras
@@ -145,6 +153,7 @@ async function playSession(dom, label, skipOnce) {
   if (!prog.adaptLog.length) fail("the app should have adapted difficulty after many easy rounds");
   if (Object.values(prog.adapt).some((v) => v > 2 || v < -2)) fail("adaptation out of range");
   if (prog.stats.spell.r < 31) fail("a word should be built in all 31 lessons after lesson 1 that have one, got " + prog.stats.spell.r);
+  if (prog.stats.pairs.r < 47) fail("every planned lesson should have at least one pair to match, got " + prog.stats.pairs.r);
   // after the plan: still playable as bonus
   await playSession(dom, "after plan"); if (prog.lessons.length !== TOTAL) fail("plan advanced past the end");
   d.querySelector(".finale .round.next").click(); await wait(30);

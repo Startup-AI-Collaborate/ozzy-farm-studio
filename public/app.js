@@ -1048,7 +1048,7 @@
   async function actOdd() {
     const OS = window.ODD_SCENES.SCENES, k = session.lesson.week >= 7 ? 2 : 1;
     for (let r = 0; r < 3; r++) {
-      const sc = OS[(session.lesson.n + r) % OS.length], odd = pickN(sc.odd, k);
+      const sc = OS[((prog.stats.odd || {}).r || 0) % OS.length], odd = pickN(sc.odd, k);
       const items = sc.belong.map((b) => Object.assign({}, b, { odd: false })).concat(odd.map((o, i) => ({ k: o.k, e: o.e, x: sc.slots[i][0], y: sc.slots[i][1], odd: true })));
       const n = h("div", "scene"), box = h("div", "oddscene", sc.bg), rep = h("button", "replay", ICON.speaker);
       rep.setAttribute("aria-label", "Hear it again");
@@ -1087,6 +1087,88 @@
       await sleep(600);
       await say(odd.map((o) => o.k).join(" and ") + "! " + sc.place, { rate: 0.75 });
       await respond(n, { word: f.k });
+      await rewardPaint();
+    }
+  }
+
+  /* What goes together: a lock, and he finds the key. Tap-only and errorless like every picture choice. The pairs come round in order,
+     carrying on from the last one he did. `no` lists matches from other pairs that could also be right, so they are never offered beside it. */
+  const PAIRS = [
+    { a: "lock", ae: "🔒", b: "key", be: "🔑" }, { a: "sock", ae: "🧦", b: "shoe", be: "👟" },
+    { a: "rain", ae: "🌧️", b: "umbrella", be: "☂️", no: ["shoe", "wave", "flower"] }, { a: "bowl", ae: "🥣", b: "spoon", be: "🥄", no: ["egg", "milk", "carrot", "butter"] },
+    { a: "hen", ae: "🐔", b: "egg", be: "🥚", no: ["carrot", "butter", "spoon"] }, { a: "dog", ae: "🐕", b: "bone", be: "🦴", no: ["shoe", "milk", "egg", "carrot", "butter"] },
+    { a: "bee", ae: "🐝", b: "flower", be: "🌸" }, { a: "cow", ae: "🐄", b: "milk", be: "🥛", no: ["butter", "flower", "carrot"] },
+    { a: "rabbit", ae: "🐇", b: "carrot", be: "🥕", no: ["flower", "milk"] }, { a: "paint", ae: "🎨", b: "brush", be: "🖌️", no: ["egg", "flower"] },
+    { a: "bread", ae: "🍞", b: "butter", be: "🧈", no: ["egg", "milk", "spoon", "carrot"] }, { a: "boat", ae: "⛵", b: "wave", be: "🌊", no: ["umbrella"] },
+  ];
+  async function pairRound() {
+    const p = PAIRS[((prog.stats.pairs || {}).r || 0) % PAIRS.length], both = p.a + " and " + p.b;
+    const opts = shuffle([p, ...pickN(PAIRS.filter((q) => q !== p && !(p.no || []).includes(q.b)), 2)]);
+    const n = h("div", "scene"), row = h("div", "pairrow"), left = h("button", "spellpic", pic(p.a, p.ae)), right = h("div", "spellpic gap", "?");
+    left.setAttribute("aria-label", p.a); left.onclick = () => { say(p.a, { rate: 0.7 }).catch(() => {}); };
+    row.append(left, right); n.append(row); show(n);
+    const prompt = () => say("What goes with the " + p.a + "?", { rate: 0.75 });
+    prompt().catch(() => {});
+    const cr = await choiceRound(n, {
+      skill: "pairs", options: opts.map((o) => ({ node: pic(o.b, o.be), say: () => say(o.b, { rate: 0.7 }) })),
+      target: opts.indexOf(p), prompt, hintFirst: firstTime("pairs"),
+    });
+    remember({ w: both, k: "pair", e: p.be, q: p.b, first: cr.first, extra: true });
+    await sleep(500);
+    right.classList.remove("gap"); right.innerHTML = pic(p.b, p.be); row.classList.add("joined");
+    n.querySelectorAll(".choices, .replay").forEach((x) => x.remove());
+    await say(both + "!", { rate: 0.7 });
+    await respond(n, { word: both });
+  }
+  async function actPairs() { for (let r = 0; r < 3; r++) { await pairRound(); await rewardPaint(); } }
+
+  /* Hungry Pip: he chooses what Pip eats. Every food is right; the short phrase is said back. */
+  const FOODS = [["banana", "🍌"], ["strawberry", "🍓"], ["pizza", "🍕"], ["broccoli", "🥦"], ["apple", "🍎"], ["carrot", "🥕"], ["bread", "🍞"], ["cheese", "🧀"], ["egg", "🥚"]];
+  async function actHungry() {
+    const foods = shuffle(FOODS), lines = ["Pip is hungry! What can Pip eat?", "Pip is still hungry! What next?", "One more, please!"];
+    for (let r = 0; r < 3; r++) {
+      const n = h("div", "scene"), pip = h("div", "guide small", "🐶"), row = h("div", "choices");
+      const prompt = () => say(lines[r], { rate: 0.75 });
+      const cards = foods.slice(r * 3, r * 3 + 3).map(([w, e]) => { const b = h("button", "card", pic(w, e)); b.dataset.any = "1"; b.setAttribute("aria-label", w); return b; });
+      row.append(...cards); n.append(pip, row); show(n); prompt().catch(() => {});
+      const i = await new Promise((res) => {
+        cards.forEach((b, j) => { b.onclick = () => { clearTimers(); cards.forEach((c) => { c.onclick = null; }); sfx.tick(); res(j); }; });
+        let idle = 0; const me = cur;
+        every(() => { if (me !== cur) return; prompt().catch(() => {}); if (++idle >= 2) cards[0].classList.add("hint"); }, 9000);
+      });
+      const [w, e] = foods[r * 3 + i], phrase = (phraseLen() === 3 ? "I eat " : "eat ") + w;
+      track("hungry", true); remember({ w: phrase, k: "food", e, q: w, first: true, extra: true });
+      cards[i].classList.remove("hint"); fly(cards[i], pip); await sleep(600);
+      row.remove(); pip.classList.add("munch"); n.append(h("div", "chips all", '<span class="chip">' + phrase + "</span>"));
+      await say("Yum yum!", { rate: 0.85 }); await say(phrase, { rate: 0.7 });
+      await respond(n, { word: phrase });
+      await rewardPaint();
+    }
+  }
+
+  /* Say it with feeling: the same words in a happy, a sad and a cross way, in the order he picks. A device voice can only change speed and
+     pitch, so Pip's face carries most of the feeling, and the guide asks a grown-up to do it with their own voice too. */
+  const MOODS = { happy: { rate: 0.95, pitch: 1.5 }, sad: { rate: 0.5, pitch: 0.75 }, cross: { rate: 1.05, pitch: 0.6 } };
+  async function actExpress() {
+    const list = phraseLen() === 3 ? ["I want ball", "I go home"] : ["my turn", "want ball", "go home"];
+    const phrase = list[prog.sessions % list.length], left = FACES.slice(0, 3);
+    for (let r = 0; r < 3; r++) {
+      const n = h("div", "scene"), pip = h("button", "guide small", "🐶"), row = h("div", "choices"), chip = h("div", "chips", '<span class="chip">' + phrase + "</span>");
+      const prompt = async () => { await say(r === 0 ? "Pip can say: " + phrase + ". Pick a face!" : "Now pick another face!", { rate: 0.75 }); };
+      const cards = left.map((f) => { const b = h("button", "card", '<span class="emo">' + f.e + "</span>"); b.dataset.any = "1"; b.setAttribute("aria-label", f.k); return b; });
+      pip.setAttribute("aria-label", "Pip the dog"); pip.onclick = () => { prompt().catch(() => {}); };
+      row.append(...cards); n.append(pip, chip, row); show(n); prompt().catch(() => {});
+      const i = await new Promise((res) => {
+        cards.forEach((b, j) => { b.onclick = () => { clearTimers(); cards.forEach((c) => { c.onclick = null; }); b.classList.add("win"); sfx.tick(); res(j); }; });
+        let idle = 0; const me = cur;
+        every(() => { if (me !== cur) return; prompt().catch(() => {}); if (++idle >= 2) cards[0].classList.add("hint"); }, 9000);
+      });
+      const f = left.splice(i, 1)[0], speak = () => say(phrase, MOODS[f.k]);
+      track("express", true); remember({ w: f.k, k: "feeling", e: f.e, q: f.k, first: true, extra: true });
+      row.remove(); const face = h("button", "storypic mood-" + f.k, f.e); face.setAttribute("aria-label", "Hear it again"); face.onclick = () => { speak().catch(() => {}); };
+      pip.replaceWith(face); chip.classList.add("all");
+      await say(f.k + "!", { rate: 0.7 }); await speak(); await sleep(400); await speak();
+      await respond(n, { word: phrase });
       await rewardPaint();
     }
   }
@@ -1176,8 +1258,8 @@
   }
 
   const ACT = { spell: actSpell, colour: actColour, splash: actSplash, sound: actSound, words: actWords, count: actCount, climb: actClimb, feelings: actFeelings, turns: actTurns, request: actRequest, story: actStory,
-    yesno: actYesNo, crows: actCrows, firstthen: actFirstThen, greet: actGreet, request2: actAsk2, feelstory: actFeelStory, odd: actOdd, finger: actFinger };
-  const FAVS = ["colour", "sound", "words", "count", "climb", "feelings", "turns"];
+    yesno: actYesNo, crows: actCrows, firstthen: actFirstThen, greet: actGreet, request2: actAsk2, feelstory: actFeelStory, odd: actOdd, finger: actFinger, pairs: actPairs, hungry: actHungry, express: actExpress };
+  const FAVS = ["colour", "sound", "words", "count", "climb", "feelings", "turns", "hungry"];
   /* A favourite is the activity he has practised most (a little randomness breaks ties), never one already in today's lesson. */
   function pickFav(avoid) {
     const c = FAVS.filter((a) => !avoid.includes(a)).map((a) => ({ a, s: ((prog.stats[a] || {}).r || 0) + Math.random() })).sort((x, y) => y.s - x.s);
@@ -1277,6 +1359,8 @@
     try {
       await go("hello", stepHello);
       if (!session.bonus) await go("recall", stepRecall);
+      /* One "what goes together" pair warms up every lesson that does not already have the whole game, so he meets one each day. */
+      if (!session.bonus && !C.actsFor(session.lesson).includes("pairs")) await go("pair of the day", pairRound);
       const planned = C.actsFor(session.lesson), used = planned.filter((a) => a !== "fav");
       for (const id of planned) { const a = id === "fav" ? pickFav(used) : id; used.push(a); await go(a, () => ACT[a]()); }
       await go("phrases", actPhrases); skipBtn.hidden = true; await finale();
@@ -1374,7 +1458,7 @@
   holdButton(skipBtn, 1000, requestSkip);
   window.OFS = { h, $, show, store, prog, settings, saveProg, saveSettings, idb, playBoosted, say, hasTTS, goHome, today, planNow, paintingSVG, getPhoto: media.get, promptText,
     enter() { cur++; thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true; } };
-  window.__ozzy = { goHome, runSession, prog, settings };
+  window.__ozzy = { goHome, runSession, prog, settings, PAIRS };
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("/sw.js").catch(() => {});
   goHome();
 })();
