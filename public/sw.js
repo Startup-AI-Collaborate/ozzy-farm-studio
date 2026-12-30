@@ -1,4 +1,4 @@
-const C = "ofs-v15";
+const C = "ofs-v16";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/style.css", "/app.js", "/curriculum.js", "/scenes.js", "/oddscenes.js", "/sketches.js", "/parent.js", "/icon.svg", "/manifest.webmanifest", "/learning-plan.pdf"].concat([..."abcdeghinoprstu"].map((l) => "/sounds/letter-" + l + ".mp3")))));

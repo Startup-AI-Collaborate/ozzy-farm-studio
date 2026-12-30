@@ -26,7 +26,7 @@ Rules: tapping only (two exceptions where he can also drag: painting, and liftin
 
 From week 5 the mix grows: two odd ones to spot in week 7, crow number stories (3 crows sit, 1 flies away, how many are left?), yes/no, “first, then” picture routines, greetings (hi, thank you, bye bye) and “how does Pip feel?” stories.
 
-Each finished lesson unlocks the next, in order, so a missed day never skips anything and a keen day can hold two or three lessons. The play button shows today’s lesson name. Hidden skip: press and hold the faint mark bottom-left for one second to move past a step (the lesson still ends with the painting; skips are noted in Progress). Swap today: in the grown-ups Plan tab, “Do this one today” plays another lesson today without moving the plan; the planned lesson stays next.
+A new child starts at lesson 1. Each finished lesson unlocks the next, in order, so a missed day never skips anything and a keen day can hold two or three lessons. The play button shows today’s lesson name. Hidden skip: press and hold the faint mark bottom-left for one second to move past a step (the lesson still ends with the painting; skips are noted in Progress). Swap today: in the grown-ups Plan tab, “Do this one today” plays another lesson today without moving the plan; the planned lesson stays next.
 
 ## What goes together
 Pip shows a picture (a lock) and asks what goes with it; he picks the key out of three, and the two join up. It is a whole game on Farm Sounds and Words days (not weeks 5 and 7), and a single warm-up pair in all the other lessons, so he meets at least one pair a day. Pairs are in `PAIRS` in `public/app.js` and come round in order. `no` lists matches that could also be right, so they are never offered beside it.
