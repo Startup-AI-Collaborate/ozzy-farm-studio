@@ -42,6 +42,28 @@ async function playSession(dom, label, skipOnce) {
   fail(label + ": session did not finish. Stage: " + d.querySelector("#stage").innerHTML.slice(0, 300));
 }
 
+// a device already in use keeps its place: lesson 1 stays "done earlier", with practice credited but no invented accuracy, and lesson 5 is next
+async function usedDevice(url) {
+  const pre = { n: 1, day: "2000-01-01", ts: 0, pre: true }, done = [pre, ...[2, 3, 4].map((n) => ({ n, day: "2026-12-2" + n, ts: 1 }))];
+  const cases = [
+    [{ sessions: 3, lessons: done, skipFirst: true, preStats: true, stats: { colour: { r: 0, f: 0, pre: 3 }, splash: { r: 0, f: 0, pre: 3 }, phrases: { r: 0, f: 0, pre: 3 } } }, 5],
+    [{ sessions: 1 }, 2], // used before lessons were tracked
+  ];
+  for (const [saved, next] of cases) {
+    const dom = await JSDOM.fromURL(url, { runScripts: "dangerously", resources: "usable", pretendToBeVisual: true, virtualConsole: new VirtualConsole(),
+      beforeParse(w) { w.__fast = true; w.localStorage.setItem("ofs:prog", JSON.stringify(saved)); } });
+    await wait(500);
+    const w = dom.window, d = w.document, prog = w.__ozzy.prog;
+    if (w.OFS.planNow().lesson.n !== next || !prog.lessons[0].pre || prog.lessons.length !== next - 1) fail("a used device should go on to lesson " + next);
+    if (d.querySelector("#wName").value !== "Ozzy") fail("a used device should have its name filled in");
+    d.querySelector(".welcome button").click(); await wait(30);
+    d.querySelector(".dot").dispatchEvent(new w.Event("pointerdown")); await wait(80);
+    const early = [...d.querySelectorAll(".skill")].map((x) => x.textContent);
+    if (early.length !== 3 || !early.every((t) => /earlier/.test(t)) || early.some((t) => /straight away/.test(t))) fail("report card should list 3 earlier skills: " + early.join(" | "));
+    w.close();
+  }
+}
+
 (async () => {
   // curriculum sanity
   const TOTAL = C.LESSONS.length; if (TOTAL !== 48 || C.WEEKS.length !== 8) fail("expected 48 lessons in 8 weeks, got " + TOTAL);
@@ -95,24 +117,22 @@ async function playSession(dom, label, skipOnce) {
     (p.no || []).forEach((x) => { if (!w.__ozzy.PAIRS.some((q) => q.b === x)) fail("pair " + p.a + " rules out an unknown match: " + x); });
     if (w.__ozzy.PAIRS.filter((q) => q !== p && !(p.no || []).includes(q.b)).length < 4) fail("pair " + p.a + " has too few other pictures");
   });
-  // lesson 1 was already done by Ozzy, so the plan starts at lesson 2
-  if (prog.lessons.length !== 1 || prog.lessons[0].n !== 1 || !prog.lessons[0].pre) fail("lesson 1 should be pre-completed");
-  // lesson 1's practice is credited in the report card as "earlier", without invented accuracy
-  if (!prog.stats.colour || prog.stats.colour.pre !== 3 || prog.stats.colour.r !== 0) fail("lesson 1 practice not credited");
-  d.querySelector(".dot").dispatchEvent(new w.Event("pointerdown")); await wait(80);
-  const early = [...d.querySelectorAll(".skill")].map((x) => x.textContent);
-  if (early.length !== 3 || !early.every((t) => /earlier/.test(t)) || early.some((t) => /straight away/.test(t))) fail("report card should list 3 earlier skills: " + early.join(" | "));
-  d.querySelector("#pBack").click(); await wait(30);
+  // a new child starts at lesson 1, with nothing credited
+  if (prog.lessons.length || Object.keys(prog.stats).length || w.OFS.planNow().lesson.n !== 1) fail("a new child should start at lesson 1");
+  await usedDevice(url);
+  await playSession(dom, "lesson 1");
+  if (prog.lessons.length !== 1 || prog.lessons[0].n !== 1 || prog.lessons[0].pre) fail("first session should finish lesson 1");
+  d.querySelector(".finale .round.next").click(); await wait(30);
   // lessons chain on the same day: lesson 2 then lesson 3
   await playSession(dom, "lesson 2");
-  if (prog.lessons.length !== 2 || prog.lessons[1].n !== 2) fail("first session should finish lesson 2");
+  if (prog.lessons.length !== 2 || prog.lessons[1].n !== 2) fail("the next session should finish lesson 2");
   if (!said.includes("Your turn, Mira! Press the red button and say, hello.")) fail("Pip should invite the child by name: " + said.slice(0, 5).join(" | "));
   if (said.filter((t) => /^Your turn, Mira! Press the red button and say, /.test(t)).length < 8) fail("every talking step should have the prompt");
   d.querySelector(".finale .round.next").click(); await wait(30);
   if (!/./.test(d.querySelector(".lname").textContent)) fail("home should name the next lesson");
   await playSession(dom, "lesson 3 same day");
-  if (prog.lessons.length !== 3 || prog.lessons[2].n !== 3) fail("second session the same day should be lesson 3");
-  if (prog.sessions !== 2) fail("sessions should be 2");
+  if (prog.lessons.length !== 3 || prog.lessons[2].n !== 3) fail("the next session the same day should be lesson 3");
+  if (prog.sessions !== 3) fail("sessions should be 3");
   // together moment: shows the lesson's text and saves on press-and-hold
   d.querySelector(".finale .round.together").click(); await wait(30);
   if (!d.querySelector(".tgbox p").textContent) fail("together text missing");
@@ -177,8 +197,8 @@ async function playSession(dom, label, skipOnce) {
   if (!prog.gallery.some((g) => g.words.some((x) => x.e && x.q))) fail("some words should be recallable");
   if (!prog.adaptLog.length) fail("the app should have adapted difficulty after many easy rounds");
   if (Object.values(prog.adapt).some((v) => v > 2 || v < -2)) fail("adaptation out of range");
-  if (prog.stats.spell.r < 31) fail("a word should be built in all 31 lessons after lesson 1 that have one, got " + prog.stats.spell.r);
-  if (prog.stats.pairs.r < 47) fail("every planned lesson should have at least one pair to match, got " + prog.stats.pairs.r);
+  if (prog.stats.spell.r < 32) fail("a word should be built in all 32 lessons that have one, got " + prog.stats.spell.r);
+  if (prog.stats.pairs.r < 48) fail("every planned lesson should have at least one pair to match, got " + prog.stats.pairs.r);
   // after the plan: still playable as bonus
   await playSession(dom, "after plan"); if (prog.lessons.length !== TOTAL) fail("plan advanced past the end");
   d.querySelector(".finale .round.next").click(); await wait(30);

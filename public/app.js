@@ -35,14 +35,14 @@
   const prog = Object.assign({ sessions: 0, days: [], attempts: 0, gallery: [], lessons: [], together: [], stats: {}, adapt: {}, adaptLog: [], skips: [], swap: null }, store.get("prog", {}));
   const saveSettings = () => store.set("settings", settings);
   const saveProg = () => store.set("prog", prog);
-  /* Ozzy has already done lesson 1, so it counts as finished and the plan starts from lesson 2.
-     This runs once per device and never repeats, so "Restart the plan" still gives a real fresh start. */
+  /* A new child starts at lesson 1. A device that was already in use before the app tracked lessons keeps lesson 1 as "done earlier";
+     devices that already have that credit keep it, because their saved progress is never changed here. */
   if (!prog.skipFirst) {
     prog.skipFirst = true;
-    if (!prog.lessons.length) prog.lessons.push({ n: 1, day: "2000-01-01", ts: 0, pre: true });
+    if (!prog.lessons.length && prog.sessions) prog.lessons.push({ n: 1, day: "2000-01-01", ts: 0, pre: true });
     saveProg();
   }
-  /* Lesson 1 counts as done, so its practice is credited in the report card too (colours, free painting, phrases),
+  /* Where lesson 1 counts as done earlier, its practice is credited in the report card too (colours, free painting, phrases),
      marked as "earlier". Only practice is credited, never accuracy, because that first session was not measured. */
   if (!prog.preStats) {
     prog.preStats = true;
