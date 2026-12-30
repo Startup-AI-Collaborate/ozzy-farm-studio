@@ -34,6 +34,11 @@ Pip shows a picture (a lock) and asks what goes with it; he picks the key out of
 ## Hungry Pip, and Say it with feeling
 **Hungry Pip** (Free Painting, weeks 1, 2 and 5): he picks a food, Pip eats it, and the short phrase is said back (“eat banana”). Any food is right. **Say it with feeling** (Feelings and Friends, weeks 2 and 7): Pip says the same words in a happy, sad and cross way, in the order he picks. A device voice can only change speed and pitch, so the guide asks a grown-up to do it too. The Plan tab has a “Try it at home” idea for these games.
 
+## The child’s name, and “Your turn”
+The first page asks a grown-up for the child’s name, once per device (a device already in use shows the page once with its name filled in). It is stored in the device’s settings only, and can be changed in the grown-ups Settings tab.
+
+Whenever the child is invited to talk, Pip says “Your turn, *name*! Press the red button and say, *the words*.” and a soft ring glows round the red microphone button. It lives in one place, `respond()` in `public/app.js`, so new activities get it for free. Talking stays optional: the green arrow always moves on. If there is no microphone, or permission was refused, Pip leaves out the red button and just says “Say, …”. Pip stops talking as soon as the button is pressed.
+
 ## Build a word
 One three-letter word in each Colour Day, Farm Sounds and Words, Number Stories and Adventure Day lesson (32 of the 48 lessons). A picture, three boxes and three letters: he drags or taps a letter, it drops into its box and says its *sound* (“h” as in hen, not “aitch”), and when all three are in, the sounds join into the word. A letter dropped in the wrong box says its sound and floats back while its own box glows. Letters show faintly in the boxes for his first eight words (about two weeks); then every eight words one more box starts empty, until all three do. The word fits the day: “red” on Colour Day, “ten” on Number Stories, a word from the story on Adventure Day. The words are in `SPELL_DAYS` in `public/curriculum.js`; the finished word joins the painting as a sticker, because the ten painted parts belong to the other steps.
 
