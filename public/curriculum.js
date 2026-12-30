@@ -66,7 +66,7 @@
 
   const ALL_MONTHS = [
     { n: 1, title: "Notice and Connect",
-      intro: "Comfort with the routine and the first links between Ozzy and another person: looking, pointing, finding and turn-taking. Spoken words stay optional.",
+      intro: "Comfort with the routine and the first links between your child and another person: looking, pointing, finding and turn-taking. Spoken words stay optional.",
       checks: ["Settles into the routine", "Looks at the person beside him", "Points to things", "Reaches for or taps a picture", "Reacts to or points at a past painting"] },
     { n: 2, title: "Ask and Share",
       intro: "From finding to asking: answering simple questions, making requests, understanding feelings and following a short sequence.",

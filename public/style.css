@@ -61,7 +61,9 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 .round:active { transform: translateY(.7vmin); box-shadow: 0 .2vmin 0 var(--shadow); }
 .round svg { width: 56%; height: 56%; }
 .next { background: var(--grass); }
-.micbtn { background: var(--barn); position: relative; }
+.micbtn { background: #E23D3D; position: relative; } /* the same red the colour games call "red" */
+.mic.ready .micbtn { animation: micglow 1.8s ease-in-out infinite; }
+@keyframes micglow { 50% { box-shadow: 0 0 0 1.6vmin rgba(246, 196, 69, .85); } }
 .micbtn.rec { background: #B3261E; }
 .respond { display: flex; gap: 6vmin; align-items: center; margin-top: 1vmin; animation: fadein .4s ease-out; }
 .mic { position: relative; display: grid; place-items: center; width: min(20vmin, 120px); aspect-ratio: 1; }
@@ -415,3 +417,13 @@ button:focus-visible { outline: .8vmin solid var(--lake); outline-offset: .6vmin
 .mood-happy { animation: bob 1.6s ease-in-out infinite; }
 .mood-sad { transform: translateY(1.5vmin) rotate(-5deg); }
 @media (prefers-reduced-motion: reduce) { .guide.munch, .mood-happy, .pairrow.joined .spellpic { animation: none; } .pairrow { transition: none; } }
+
+/* welcome: a grown-up types the child's name. Kept near the top so the on-screen keyboard does not cover it. */
+.welcome { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2vmin; padding-top: 3vh; overflow-y: auto; text-align: center; }
+.welcome h1 { margin: 0; font-size: min(7.5vmin, 54px); font-weight: 600; }
+.welcome label { font-size: max(18px, min(4vmin, 30px)); }
+.welcome input { width: min(80vw, 420px); padding: 12px 16px; border: 4px solid var(--ink); border-radius: 18px; background: #fff; color: var(--ink); font: inherit; font-size: max(20px, min(5vmin, 38px)); text-align: center; -webkit-user-select: text; user-select: text; }
+.welcome input:focus { outline: 4px solid var(--lake); outline-offset: 2px; }
+.welcome .round { flex: none; margin: 1vmin 0; }
+.welcome .round:disabled { opacity: .35; }
+.welcome small { font-family: system-ui, sans-serif; font-size: 15px; max-width: 420px; color: #444a66; }

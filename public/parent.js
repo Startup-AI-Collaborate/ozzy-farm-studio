@@ -175,7 +175,7 @@
       ["First game", "A listening or matching game for the day’s theme: colours, animals, numbers, feelings or a story."],
       ["Second game", "A second, different game. Every finished round adds a piece to his painting."],
       ["Build a word, on four of the six days", "On Colour Day, Farm Sounds and Words, Number Stories and Adventure Day he drags or taps three letters into boxes, hears each letter’s sound, and hears them join into a word such as hen."],
-      ["Three short phrases", "Pip says a short phrase and he can listen, tap or say it. The microphone is optional."],
+      ["Three short phrases", "Pip says a short phrase and he can listen, tap or say it. Pip invites him by name: “Your turn! Press the red button and say, go there.” The microphone is optional."],
       ["The painting", "The picture is finished and goes into his gallery. Eight scenes rotate, so each painting looks different."],
       ["Together moment", "One small thing to do with a grown-up or cousin, such as pointing, taking a turn or waving hello."],
     ],
@@ -390,7 +390,7 @@
 
   function viewReview(c) {
     const text = buildReview();
-    c.append(h("p", "soft", "A plain-language summary of what the app has seen and what you have told us. Share it with Ozzy’s therapist or tutor, and with whoever is shaping the next plan. You can open it any time, not only at the end."));
+    c.append(h("p", "soft", "A plain-language summary of what the app has seen and what you have told us. Share it with " + esc(settings.name) + "’s therapist or tutor, and with whoever is shaping the next plan. You can open it any time, not only at the end."));
     const msg = h("span", "soft"), row = h("div");
     const copy = h("button", "btn", "Copy summary"), dl = h("button", "btn grey", "Download");
     copy.onclick = async () => {
@@ -435,7 +435,7 @@
       voice.value = settings.voice;
     };
     fillVoices(); if (O.hasTTS) speechSynthesis.onvoiceschanged = fillVoices;
-    name.oninput = () => { settings.name = name.value.trim() || "Ozzy"; O.saveSettings(); };
+    name.oninput = () => { const v = name.value.trim(); if (v) { settings.name = v; O.saveSettings(); } };
     len.onchange = () => { settings.phraseMode = len.value; O.saveSettings(); };
     voice.onchange = () => { settings.voice = voice.value; O.saveSettings(); };
     rate.oninput = () => { settings.rate = Number(rate.value); O.saveSettings(); };
@@ -464,7 +464,7 @@
     try {
       const recs = (await O.idb.all()).sort((a, b) => b.ts - a.ts).slice(0, 80);
       rbox.textContent = "";
-      if (!recs.length) rbox.textContent = "No recordings yet. They appear here when Ozzy uses the microphone button.";
+      if (!recs.length) rbox.textContent = "No recordings yet. They appear here when " + settings.name + " uses the microphone button.";
       recs.forEach((r) => {
         const row = h("div", "rec", "<b></b>"); $("b", row).textContent = r.word + " · " + new Date(r.ts).toLocaleString();
         const play = h("button", "btn", "Play"), del = h("button", "btn grey", "Delete");

@@ -314,6 +314,7 @@
     b.onclick = async () => {
       if (rec) { rec.stop(); return; }
       try {
+        stopSpeech(); // Pip stops talking, so the recording holds only the child's voice
         api.onStart(); b.classList.add("rec");
         rec = await record(4500, (l) => { ring.style.transform = "scale(" + (1 + Math.min(1.4, l * 18)) + ")"; });
         const blob = await rec.done; rec = null;
@@ -321,10 +322,13 @@
         api.attempts++; prog.attempts++; saveProg();
         if (blob && blob.size > 0) { saveRec(word, blob).then((id) => { if (id != null) session.recs[word] = id; }); await playBoosted(blob); }
         api.onAttempt();
-      } catch (e) { rec = null; b.classList.remove("rec"); wrap.remove(); }
+      } catch (e) { rec = null; b.classList.remove("rec"); wrap.remove(); api.onAttempt(); } // no microphone: the screen still moves on by itself
     };
     return api;
   }
+  /* The one place the child is asked to talk, so every activity invites him the same way: his name, what to press, and the words to say.
+     Without a microphone there is no red button on the screen, so that part is left out. */
+  const turnLine = (word, hasMic) => "Your turn, " + settings.name + "! " + (hasMic ? "Press the red button and say, " : "Say, ") + word + ".";
   function respond(parent, opt) {
     const me = cur;
     return new Promise((res) => {
@@ -333,10 +337,12 @@
       let tm = 0;
       const fin = () => { clearTimeout(tm); if (me === cur) res(); };
       const arm = () => { clearTimeout(tm); tm = later(fin, opt.idleMs || 45000); };
-      if (micOK() && !micDenied) {
-        const m = makeMic(opt.word); m.onStart = () => clearTimeout(tm); m.onAttempt = arm; bar.append(m.el);
+      const hasMic = micOK() && !micDenied;
+      if (hasMic) {
+        const m = makeMic(opt.word); m.el.classList.add("ready"); m.onStart = () => { clearTimeout(tm); m.el.classList.remove("ready"); }; m.onAttempt = arm; bar.append(m.el);
       }
       bar.append(next); next.onclick = fin; parent.append(bar); arm();
+      say(turnLine(opt.word, hasMic), { rate: 0.75 }).catch(() => {});
     });
   }
 
@@ -462,6 +468,7 @@
       remember({ w: target.n, k: "colour", e: target.hex, q: target.n, first: cr.first, extra: true });
       board.innerHTML = '<svg class="splat" viewBox="0 0 200 200"><path d="' + BLOB + '" fill="' + target.hex + '"/></svg><div class="bword">' + target.n + "</div>";
       sfx.splat(); await say(target.n + "!", { rate: 0.75 });
+      $(".pots", n).style.visibility = "hidden"; // so "the red button" can't be mistaken for a red paint pot
       await respond(n, { word: target.n });
       await rewardPaint(target.hex);
     }
@@ -1367,6 +1374,27 @@
     } catch (e) { if (!(e instanceof Cancel)) { console.error(e); if (me === cur) goHome(); } }
   }
 
+  /* ---------- welcome: the first page, filled in once by a grown-up ----------
+     The name stays in this device's settings, and can be changed later in the grown-ups area. A device already in use is asked once too, with its name filled in. */
+  function welcome() {
+    cur++; thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true;
+    const n = h("form", "welcome");
+    n.innerHTML = '<div class="guide wave small">🐶</div><h1>Welcome to the farm</h1><label for="wName">What is your child’s name?</label>' +
+      '<input id="wName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">' +
+      '<button class="round next" type="submit" aria-label="Start">' + ICON.arrow + "</button>" +
+      "<small>Pip will say this name when it is your child’s turn. It is saved only on this device.</small>";
+    const box = $("#wName", n), go = $("button", n), name = () => box.value.trim().replace(/\s+/g, " ");
+    if (store.get("settings", null) || prog.sessions) box.value = settings.name;
+    const check = () => { go.disabled = !name(); };
+    box.oninput = check; check();
+    n.onsubmit = (e) => {
+      e.preventDefault(); if (!name()) return;
+      settings.name = name(); settings.named = true; saveSettings();
+      box.blur(); audio(); goHome(); say("Hello, " + settings.name + "!", { rate: 0.75 }).catch(() => {});
+    };
+    show(n);
+  }
+
   /* ---------- home, gallery ---------- */
   function goHome() {
     cur++; thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true;
@@ -1460,5 +1488,5 @@
     enter() { cur++; thumb.hidden = true; homeBtn.hidden = true; skipBtn.hidden = true; } };
   window.__ozzy = { goHome, runSession, prog, settings, PAIRS };
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("/sw.js").catch(() => {});
-  goHome();
+  if (settings.named) goHome(); else welcome();
 })();

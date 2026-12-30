@@ -6,7 +6,7 @@ const server = require("../server");
 const C = require("../public/curriculum");
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-let errors = [];
+let errors = [], said = [];
 const fail = (m) => { throw new Error(m); };
 
 function paintStroke(window, cv) {
@@ -73,9 +73,21 @@ async function playSession(dom, label, skipOnce) {
   vc.on("jsdomError", (e) => { if (/fonts\.googleapis|ENOTFOUND/.test(String(e.message))) return; errors.push(String(e.stack || e)); });
   vc.on("error", (e) => errors.push(String(e)));
   const dom = await JSDOM.fromURL(url, { runScripts: "dangerously", resources: "usable", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.__fast = true; w.confirm = () => true; } });
+    beforeParse(w) {
+      w.__fast = true; w.confirm = () => true;
+      // a pretend voice and microphone, so the test can check what Pip says
+      w.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      w.speechSynthesis = { getVoices: () => [], cancel() {}, speak(u) { said.push(u.text); setTimeout(() => u.onend && u.onend(), 2); } };
+      w.navigator.mediaDevices = { getUserMedia: () => Promise.reject(new Error("no microphone in the test")) }; w.MediaRecorder = function () {};
+    } });
   await wait(500);
   const w = dom.window, d = w.document, prog = w.__ozzy.prog;
+  // first page: a grown-up records the child's name; an empty name cannot be sent
+  const wn = d.querySelector("#wName"), wgo = d.querySelector(".welcome button"); if (!wn || !wgo) fail("welcome page missing");
+  if (wn.value || !wgo.disabled) fail("a new device should start with an empty name");
+  wn.value = "  Mira "; wn.dispatchEvent(new w.Event("input")); wgo.click(); await wait(30);
+  const st = JSON.parse(w.localStorage.getItem("ofs:settings")); if (st.name !== "Mira" || !st.named) fail("name not saved: " + JSON.stringify(st));
+  if (!/^Mira’s/.test(d.querySelector(".title").textContent)) fail("home should show the child's name");
   if (!d.querySelector(".play")) fail("home screen missing");
   if (!d.querySelector(".tbadge").textContent) fail("today's badge missing");
 
@@ -94,6 +106,8 @@ async function playSession(dom, label, skipOnce) {
   // lessons chain on the same day: lesson 2 then lesson 3
   await playSession(dom, "lesson 2");
   if (prog.lessons.length !== 2 || prog.lessons[1].n !== 2) fail("first session should finish lesson 2");
+  if (!said.includes("Your turn, Mira! Press the red button and say, hello.")) fail("Pip should invite the child by name: " + said.slice(0, 5).join(" | "));
+  if (said.filter((t) => /^Your turn, Mira! Press the red button and say, /.test(t)).length < 8) fail("every talking step should have the prompt");
   d.querySelector(".finale .round.next").click(); await wait(30);
   if (!/./.test(d.querySelector(".lname").textContent)) fail("home should name the next lesson");
   await playSession(dom, "lesson 3 same day");
@@ -124,6 +138,17 @@ async function playSession(dom, label, skipOnce) {
   await playSession(dom, "back to plan");
   if (prog.lessons.length !== 5 || prog.lessons[4].n !== 5) fail("after a swap, the planned lesson should be next");
   d.querySelector(".finale .round.next").click(); await wait(30);
+
+  // when the microphone is refused, the red button goes away and Pip stops mentioning it
+  said.length = 0; d.querySelector(".play").click();
+  for (let i = 0; i < 500 && !d.querySelector(".micbtn"); i++) await wait(1); // in the fast test, talking steps move on after a few ms
+  d.querySelector(".micbtn").click(); await wait(1);
+  if (d.querySelector(".micbtn")) fail("a refused microphone should remove the button");
+  for (let i = 0; i < 300 && !said.some((t) => /^Your turn, Mira! Say, /.test(t)); i++) {
+    await wait(20); const el = d.querySelector(".card[data-correct]") || d.querySelector(".respond .next") || d.querySelector(".ltile") || d.querySelector(".splashpad") || d.querySelector(".item:not([data-got])") || d.querySelector(".round.up") || d.querySelector(".card[data-any]"); if (el) el.click();
+  }
+  if (!said.some((t) => /^Your turn, Mira! Say, /.test(t))) fail("no prompt without a microphone");
+  d.querySelector("#homeBtn").dispatchEvent(new w.Event("pointerdown")); await wait(80);
 
   // the rest of the plan: one simulated day per lesson
   for (let i = 6; i <= TOTAL; i++) {
